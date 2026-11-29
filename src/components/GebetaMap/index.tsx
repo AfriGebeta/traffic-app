@@ -2,6 +2,7 @@ import { MapGlassTarget } from '../../../modules/map-glass';
 import React, { forwardRef, useState, useImperativeHandle, useRef, useEffect, useLayoutEffect, memo, useMemo, useCallback } from 'react';
 import { View, StyleSheet, Text, Image, PixelRatio, AppState, Dimensions, Platform, TouchableOpacity } from 'react-native';
 import MapLibreGL from '@maplibre/maplibre-react-native';
+import * as ExpoLocation from 'expo-location';
 import { GebetaMapRef, GebetaMapProps } from '@gebeta/tiles-react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../../shared/theme/colors';
@@ -36,7 +37,7 @@ import {
 } from '../../modules/navigation/utils/routeCongestion';
 import type { CongestionLevel } from '../../modules/incidents/types/incident.types';
 import { NAV_MARKER_MAP_IMAGES, useNavMarker } from '../../modules/preferences/store/navMarkerStore';
-import { navPerf } from '../../shared/utils/navPerf';
+import { navPerf, navPerfEnabled, navPerfNow, navPerfStart, navPerfTime } from '../../shared/utils/navPerf';
 import MapIncidentAccidentIcon from '../../../assets/images/map-incident-accident.svg';
 import MapIncidentBadWeatherIcon from '../../../assets/images/map-incident-bad-weather.svg';
 import MapIncidentBrokenRoadIcon from '../../../assets/images/map-incident-broken-road.svg';
@@ -51,6 +52,7 @@ import MapIncidentTrafficJamIcon from '../../../assets/images/map-incident-traff
 
 const MAPPIN_IMAGE = require('../../../assets/images/Mappin.png');
 const NAV_ARROWHEAD_IMAGE = require('../../../assets/images/nav-arrowhead.png');
+const HOME_HEADING_BEAM_IMAGE = require('../../../assets/images/home-heading-beam.png');
 const PIN_NORMAL_IMAGE = require('../../../assets/images/pin-normal.png');
 const RED_PIN_IMAGE = require('../../../assets/images/red-pin.png');
 const WAYPOINT_PIN_IMAGE = require('../../../assets/images/location-pin-2.png');
@@ -144,7 +146,16 @@ const isMarkerLayerVisible = (zoomLevel: number, minZoom: number, wasVisible: bo
 
 const markerBoundsChanged = (prev: MarkerBounds | null, next: MarkerBounds) => {
     if (!prev) return true;
-    return next.some((value, index) => Math.abs(value - prev[index]) > MARKER_BOUNDS_EPSILON);
+    const [pw, ps, pe, pn] = prev;
+    const [nw, ns, ne, nn] = next;
+    if (pe <= pw || pn <= ps) return next.some((value, index) => Math.abs(value - prev[index]) > MARKER_BOUNDS_EPSILON);
+    const lngPad = (pe - pw) * MARKER_BOUNDS_PADDING_RATIO;
+    const latPad = (pn - ps) * MARKER_BOUNDS_PADDING_RATIO;
+    const inside = nw >= pw - lngPad && ne <= pe + lngPad && ns >= ps - latPad && nn <= pn + latPad;
+    if (!inside) return true;
+    const prevArea = (pe - pw) * (pn - ps);
+    const nextArea = (ne - nw) * (nn - ns);
+    return nextArea < prevArea * 0.25;
 };
 
 const filterMarkersToBounds = <T extends { lat: number; lng: number }>(
@@ -237,6 +248,7 @@ interface ExtendedGebetaMapProps extends Omit<GebetaMapProps, 'center'> {
     userLocation?: { lat: number; lng: number; accuracy?: number; speed?: number } | null;
     userHeading?: number;
     showUserLocationMarker?: boolean;
+    /** unused since the native UserLocation puck was replaced (the app's location comes from UserLocationContext) */
     onUserLocationUpdate?: (location: { lat: number; lng: number }) => void;
     onRegionCenterChange?: (center: [number, number]) => void;
     onUserInteraction?: () => void;
@@ -385,6 +397,165 @@ const NavigationMarker = memo(forwardRef<any, {
     );
 }));
 NavigationMarker.displayName = 'NavigationMarker';
+
+const HOME_PUCK_MIN_MOVE_M = 1;
+const HOME_PUCK_GLIDE_MS = 500;
+const HOME_PUCK_MIN_TURN_DEG = 3;
+const HOME_PUCK_HEADING_MIN_MS = 100;
+const HOME_PUCK_MIN_ACC_CHANGE_M = 2;
+const HOME_PUCK_MIN_ACC_CHANGE_RATIO = 0.1;
+const HOME_PUCK_MAX_ACC_M = 1000;
+
+type HomePuckState = { lat: number; lng: number; acc: number | null };
+
+const metresPerPxZ0 = (lat: number) => 78271.517 * Math.cos((lat * Math.PI) / 180);
+
+const homePuckFeature = (p: HomePuckState, heading: number | null) => {
+    const properties: Record<string, number> = {};
+    if (heading != null) properties.heading = heading;
+    if (p.acc != null && p.acc > 0) {
+        const r0 = Math.min(p.acc, HOME_PUCK_MAX_ACC_M) / metresPerPxZ0(p.lat);
+        properties.acc0 = r0;
+        properties.acc22 = r0 * 2 ** 22;
+    }
+    return {
+        type: 'Feature' as const,
+        properties,
+        geometry: { type: 'Point' as const, coordinates: [p.lng, p.lat] },
+    };
+};
+// setNativeProps takes the shape as a JSON string; the `shape` prop takes the object
+const homePuckShape = (p: HomePuckState, heading: number | null) => JSON.stringify(homePuckFeature(p, heading));
+
+const accuracyChanged = (a: number | null, b: number | null) => {
+    if (a == null || b == null) return a !== b;
+    const d = Math.abs(a - b);
+    return d >= HOME_PUCK_MIN_ACC_CHANGE_M && d >= HOME_PUCK_MIN_ACC_CHANGE_RATIO * Math.max(a, b);
+};
+
+/** Phone compass heading for the home puck: null until the first reading (and forever on phones without a compass). */
+const useHomeHeading = (enabled: boolean): number | null => {
+    const [heading, setHeading] = useState<number | null>(null);
+    useEffect(() => {
+        if (!enabled) return;
+        let sub: { remove: () => void } | null = null;
+        let cancelled = false;
+        let last: number | null = null;
+        let lastAt = 0;
+        const start = async () => {
+            try {
+                const s = await ExpoLocation.watchHeadingAsync((h) => {
+                    const deg = h.trueHeading >= 0 ? h.trueHeading : h.magHeading;
+                    if (!Number.isFinite(deg)) return;
+                    const now = Date.now();
+                    if (now - lastAt < HOME_PUCK_HEADING_MIN_MS) return;
+                    if (last != null && angleDiff(last, deg) < HOME_PUCK_MIN_TURN_DEG) return;
+                    last = deg;
+                    lastAt = now;
+                    setHeading(deg);
+                });
+                if (cancelled) s.remove(); else sub = s;
+            } catch {
+                // no compass: the puck shows no heading
+            }
+        };
+        const stop = () => { sub?.remove(); sub = null; };
+        void start();
+        // sensors off while the app is in the background
+        const appSub = AppState.addEventListener('change', (state) => {
+            if (state === 'active') { if (!sub) void start(); } else stop();
+        });
+        return () => { cancelled = true; stop(); appSub.remove(); };
+    }, [enabled]);
+    return heading;
+};
+
+const HomeLocationPuck = memo(({ lat, lng, accuracy }: { lat: number; lng: number; accuracy?: number }) => {
+    const heading = useHomeHeading(true);
+    const srcRef = useRef<any>(null);
+    const acc = accuracy != null && Number.isFinite(accuracy) ? accuracy : null;
+    // drawn state, and the glide in progress
+    const drawnRef = useRef<HomePuckState | null>(null);
+    const headingRef = useRef<number | null>(heading);
+    const rafRef = useRef<number | null>(null);
+    const [initialShape] = useState(() => homePuckFeature({ lat, lng, acc }, heading));
+
+    useEffect(() => {
+        headingRef.current = heading;
+        const d = drawnRef.current;
+        if (d) srcRef.current?.setNativeProps({ shape: homePuckShape(d, heading) });
+    }, [heading]);
+
+    useEffect(() => {
+        const from = drawnRef.current;
+        if (!from) {
+            drawnRef.current = { lat, lng, acc };
+            return;
+        }
+        // change gate: GPS jitter of a still phone (position or accuracy) does not redraw the puck, so the map stays idle
+        const moved = metresBetween(from.lat, from.lng, lat, lng) >= HOME_PUCK_MIN_MOVE_M;
+        if (!moved && !accuracyChanged(from.acc, acc)) return;
+        if (rafRef.current != null) cancelAnimationFrame(rafRef.current);
+        const t0 = Date.now();
+        const to = { lat, lng, acc };
+        // glide position and circle together; the loop ends with the glide
+        const step = () => {
+            const k = Math.min(1, (Date.now() - t0) / HOME_PUCK_GLIDE_MS);
+            const cur: HomePuckState = {
+                lat: from.lat + (to.lat - from.lat) * k,
+                lng: from.lng + (to.lng - from.lng) * k,
+                acc: from.acc != null && to.acc != null ? from.acc + (to.acc - from.acc) * k : to.acc,
+            };
+            drawnRef.current = cur;
+            srcRef.current?.setNativeProps({ shape: homePuckShape(cur, headingRef.current) });
+            rafRef.current = k < 1 ? requestAnimationFrame(step) : null;
+        };
+        rafRef.current = requestAnimationFrame(step);
+    }, [lat, lng, acc]);
+
+    useEffect(() => () => { if (rafRef.current != null) cancelAnimationFrame(rafRef.current); }, []);
+
+    return (
+        <MapLibreGL.ShapeSource ref={srcRef} id="home-puck-source" shape={initialShape}>
+            <MapLibreGL.CircleLayer
+                id="home-puck-accuracy"
+                filter={['has', 'acc0']}
+                style={{
+                    circleRadius: ['interpolate', ['exponential', 2], ['zoom'], 0, ['get', 'acc0'], 22, ['get', 'acc22']],
+                    circleColor: '#4285F4',
+                    circleOpacity: 0.12,
+                    circleStrokeColor: '#4285F4',
+                    circleStrokeWidth: 1,
+                    circleStrokeOpacity: 0.3,
+                    circlePitchAlignment: 'map',
+                }}
+            />
+            <MapLibreGL.SymbolLayer
+                id="home-puck-beam"
+                filter={['has', 'heading']}
+                style={{
+                    iconImage: 'homeHeadingBeam',
+                    iconSize: 0.25,
+                    iconAnchor: 'bottom',
+                    iconRotate: ['get', 'heading'],
+                    iconRotationAlignment: 'map',
+                    iconPitchAlignment: 'map',
+                    iconAllowOverlap: true,
+                    iconIgnorePlacement: true,
+                }}
+            />
+            <MapLibreGL.CircleLayer
+                id="home-puck-shadow"
+                style={{ circleRadius: 12, circleColor: '#000000', circleOpacity: 0.22, circleBlur: 0.9, circleTranslate: [0, 1.5] }}
+            />
+            <MapLibreGL.CircleLayer
+                id="home-puck-dot"
+                style={{ circleRadius: 8, circleColor: '#4285F4', circleStrokeColor: '#FFFFFF', circleStrokeWidth: 3, circlePitchAlignment: 'map' }}
+            />
+        </MapLibreGL.ShapeSource>
+    );
+});
+HomeLocationPuck.displayName = 'HomeLocationPuck';
 
 const WALK_DASH_PATTERN = [0.1, 2];
 
@@ -934,6 +1105,7 @@ const AnimatedNavLayer = memo(({
         const tick = () => {
             const now = Date.now();
             navPerf('nav.frame');
+            const endTick = navPerfStart('nav.tick');
             const dt = lastTick ? Math.min((now - lastTick) / 1000, NAV_DT_CLAMP_S) : 0.016;
             lastTick = now;
             const headAlpha = 1 - Math.exp(-dt / NAV_HEADING_TAU);
@@ -1104,6 +1276,7 @@ const AnimatedNavLayer = memo(({
                 moveCamera([lng, lat], heading);
             }
 
+            endTick();
             rafId = requestAnimationFrame(tick);
         };
 
@@ -1310,7 +1483,12 @@ export type TrafficMapRef = GebetaMapRef & {
 };
 
 const CustomGebetaMap = forwardRef<TrafficMapRef, ExtendedGebetaMapProps>(
-    ({ apiKey, center, zoom, onMapClick, onMapLongPress, onMapLoaded, mapStyleUrl, mapStyleJson, routeGeoJSON, routeStyle, isNavigating, userLocation, userHeading, showUserLocationMarker, onUserLocationUpdate, onRegionCenterChange, onUserInteraction, incidents, rules, selectedLocation, clickedLocation, selectedDestination, routeOrigin, explorePlaces, exploreCategory, onExplorePlacePress, offerPins, onOfferPinPress, onOfferPinsVisible, taxiStations, taxiWalkRoutes, taxiRouteSegments, isTaxiNavigation, currentTaxiSegmentIndex, segmentedRoutes, routeEpoch, taxiActiveRouteGeoJSON, waypointMarkers, activeSegmentGeoJSON, previewStepLocation, externalCameraControl, isHomeMap, staticInitialCamera, freeCamera, maneuvers, boundingBox, alternativeRoutesGeoJSON, routeTimeLabels, onAlternativeRoutePress }, ref) => {
+    ({ apiKey, center, zoom, onMapClick, onMapLongPress, onMapLoaded, mapStyleUrl, mapStyleJson, routeGeoJSON, routeStyle, isNavigating, userLocation, userHeading, showUserLocationMarker, onRegionCenterChange, onUserInteraction, incidents, rules, selectedLocation, clickedLocation, selectedDestination, routeOrigin, explorePlaces, exploreCategory, onExplorePlacePress, offerPins, onOfferPinPress, onOfferPinsVisible, taxiStations, taxiWalkRoutes, taxiRouteSegments, isTaxiNavigation, currentTaxiSegmentIndex, segmentedRoutes, routeEpoch, taxiActiveRouteGeoJSON, waypointMarkers, activeSegmentGeoJSON, previewStepLocation, externalCameraControl, isHomeMap, staticInitialCamera, freeCamera, maneuvers, boundingBox, alternativeRoutesGeoJSON, routeTimeLabels, onAlternativeRoutePress }, ref) => {
+        // TEMP (nav JS investigation): render-to-commit time of the whole map subtree
+        const renderT0 = navPerfNow();
+        useLayoutEffect(() => {
+            if (navPerfEnabled) navPerfTime('render.GebetaMap', navPerfNow() - renderT0);
+        });
         const navPuckFraction = isTaxiNavigation ? 0.52 : NAV_PUCK_SCREEN_FRACTION;
         const navMarker = useNavMarker();
         const { isDark } = useTheme();
@@ -2687,7 +2865,7 @@ const CustomGebetaMap = forwardRef<TrafficMapRef, ExtendedGebetaMapProps>(
                             />
                         )}
 
-                        <MapLibreGL.Images images={{ ...NAV_MARKER_MAP_IMAGES, navArrowHead: NAV_ARROWHEAD_IMAGE, taxiStation: TAXI_MARKER_IMAGE }} />
+                        <MapLibreGL.Images images={{ ...NAV_MARKER_MAP_IMAGES, navArrowHead: NAV_ARROWHEAD_IMAGE, taxiStation: TAXI_MARKER_IMAGE, homeHeadingBeam: HOME_HEADING_BEAM_IMAGE }} />
 
 
                         {!(isNavigating && isTaxiNavigation) && segmentedRoutes && segmentedRoutes.length > 0 && segmentedRoutes.map((route) => {
@@ -3062,18 +3240,8 @@ const CustomGebetaMap = forwardRef<TrafficMapRef, ExtendedGebetaMapProps>(
                             </MapLibreGL.PointAnnotation>
                         )}
 
-                        {showStaticPuck && (
-                            <MapLibreGL.UserLocation
-                                renderMode="native"
-                                androidRenderMode="compass"
-                                showsUserHeadingIndicator
-                                onUpdate={(loc: any) => {
-                                    const coords = loc?.coords;
-                                    if (coords && onUserLocationUpdate) {
-                                        onUserLocationUpdate({ lat: coords.latitude, lng: coords.longitude });
-                                    }
-                                }}
-                            />
+                        {showStaticPuck && userLocation && (
+                            <HomeLocationPuck lat={userLocation.lat} lng={userLocation.lng} accuracy={userLocation.accuracy} />
                         )}
 
                         {imagesLoaded && visibleIncidents.map((incident) => {

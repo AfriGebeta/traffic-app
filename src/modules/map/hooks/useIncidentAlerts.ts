@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { navPerfStart } from '../../../shared/utils/navPerf';
 import * as Haptics from 'expo-haptics';
 import { Incident } from '../../incidents/types/incident.types';
 import { getIncidentTranslationKey } from '../../incidents/utils/incidentTranslations';
@@ -126,6 +127,8 @@ export const useIncidentAlerts = (
         let closestIncident: Incident | null = null;
         let closestDistance = Infinity;
 
+        const endScan = navPerfStart('alerts.incidents');
+        const alertDistanceKm = getAppConfig().incidentAlertDistanceKm;
         for (const incident of incidents) {
             if (passedIncidents.current.has(incident.id) || dismissedIncidents.current.has(incident.id)) {
                 continue;
@@ -139,6 +142,10 @@ export const useIncidentAlerts = (
                 incident.lng
             );
 
+            if (distance > alertDistanceKm || distance >= closestDistance) {
+                continue;
+            }
+
             const onRouteAhead = isIncidentOnRouteAhead(
                 userLocation.lat,
                 userLocation.lng,
@@ -147,11 +154,12 @@ export const useIncidentAlerts = (
                 routeCoordinates
             );
 
-            if (onRouteAhead && distance <= getAppConfig().incidentAlertDistanceKm && distance < closestDistance) {
+            if (onRouteAhead) {
                 closestIncident = incident;
                 closestDistance = distance;
             }
         }
+        endScan();
 
         if (closestIncident && closestDistance < Infinity) {
             const incidentId = closestIncident.id;

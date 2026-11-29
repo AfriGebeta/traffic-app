@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { navPerfStart } from '../../../shared/utils/navPerf';
 import * as Haptics from 'expo-haptics';
 import { TrafficRuleReport } from '../../rules/types/rule.types';
 import { RULE_TRANSLATION_MAP } from '../../rules/utils/ruleTranslations';
@@ -94,12 +95,17 @@ export const useRuleAlerts = (
         let closestRule: TrafficRuleReport | null = null;
         let closestDistance = Infinity;
 
+        const endScan = navPerfStart('alerts.rules');
+        const alertDistanceKm = getAppConfig().ruleAlertDistanceKm;
         for (const rule of pinnedLight.current ? [] : rules) {
             if (passedRules.current.has(rule.id)) {
                 continue;
             }
 
             const distance = calculateDistance(userLocation.lat, userLocation.lng, rule.lat, rule.lng);
+            if (distance > alertDistanceKm || distance >= closestDistance) {
+                continue;
+            }
 
             const onRouteAhead = isRuleOnRouteAhead(
                 userLocation.lat,
@@ -109,11 +115,12 @@ export const useRuleAlerts = (
                 routeCoordinates
             );
 
-            if (onRouteAhead && distance <= getAppConfig().ruleAlertDistanceKm && distance < closestDistance) {
+            if (onRouteAhead) {
                 closestRule = rule;
                 closestDistance = distance;
             }
         }
+        endScan();
 
         if (pinnedLight.current) {
             closestRule = pinnedLight.current.rule;

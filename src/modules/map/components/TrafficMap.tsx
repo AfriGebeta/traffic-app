@@ -1,5 +1,6 @@
 import { MapGlassProvider } from '../../../../modules/map-glass';
-import React, { useRef, useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useRef, useState, useEffect, useLayoutEffect, useMemo, useCallback } from 'react';
+import { navPerfEnabled, navPerfNow, navPerfTime } from '../../../shared/utils/navPerf';
 import { View, Text, LogBox, BackHandler, StatusBar, ActivityIndicator } from 'react-native';
 import { useLocalSearchParams, useFocusEffect, useRouter } from 'expo-router';
 import CustomGebetaMap from '../../../components/GebetaMap';
@@ -108,6 +109,10 @@ const placeFromPoint = (idPrefix: string, point: { lat: number; lng: number; nam
 };
 
 export default function TrafficMap({ sharedLocation, sharedRoute, taxiDestination, showTaxiMode, voiceDestination, openReport }: TrafficMapProps) {
+    const renderT0 = navPerfNow();
+    useLayoutEffect(() => {
+        if (navPerfEnabled) navPerfTime('render.TrafficMap', navPerfNow() - renderT0);
+    });
     const mapRef = useRef<TrafficMapRef>(null);
     const searchMarkerRef = useRef<any>(null);
     const processedSharedLocationRef = useRef<SharedLocation | null>(null);
