@@ -2,7 +2,13 @@ import { buildCumulativeDistances, snapToRouteDistance } from '../../navigation/
 
 export type Coordinate = [number, number];
 
-export function roadIntersections(features: GeoJSON.Feature[]): Coordinate[] {
+const roughMetres = (a: Coordinate, b: Coordinate): number => {
+    const x = (b[0] - a[0]) * Math.cos(((a[1] + b[1]) / 2) * Math.PI / 180);
+    const y = b[1] - a[1];
+    return Math.sqrt(x * x + y * y) * 111_320;
+};
+
+export function roadIntersections(features: GeoJSON.Feature[], near?: { point: Coordinate; radiusM: number }): Coordinate[] {
     const nodes = new Map<string, { point: Coordinate; bearings: number[] }>();
     for (const feature of features) {
 
@@ -19,6 +25,7 @@ export function roadIntersections(features: GeoJSON.Feature[]): Coordinate[] {
         for (const line of lines) {
             for (let i = 0; i < line.length; i++) {
                 const point: Coordinate = [line[i][0], line[i][1]];
+                if (near && roughMetres(point, near.point) > near.radiusM) continue;
                 const key = point.map(n => n.toFixed(6)).join(',');
                 const node = nodes.get(key) ?? { point, bearings: [] };
 
@@ -49,10 +56,14 @@ export function routePosition(route: Coordinate[], point: Coordinate) {
 export function trafficLightIntersection(route: Coordinate[], junctions: Coordinate[], rule: Coordinate, activation: Coordinate): Coordinate | null {
     if (route.length < 2) return null;
 
-    const start = routePosition(route, activation).s;
-    const report = routePosition(route, rule).s;
-    
-    const candidates = junctions.map(point => ({ point, ...routePosition(route, point) }))
+    const cumulative = buildCumulativeDistances(route);
+    const total = cumulative.at(-1) || 1;
+    const position = (point: Coordinate) => snapToRouteDistance(route, cumulative, point[1], point[0], 0, total);
+
+    const start = position(activation).s;
+    const report = position(rule).s;
+
+    const candidates = junctions.map(point => ({ point, ...position(point) }))
         .filter(p => p.distance <= 20 && p.s >= start - 15 && Math.abs(p.s - report) <= 250)
         .sort((a, b) => Math.abs(a.s - report) - Math.abs(b.s - report));
     return candidates[0]?.point ?? null;

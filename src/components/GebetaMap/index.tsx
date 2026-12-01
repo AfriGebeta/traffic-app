@@ -37,7 +37,7 @@ import {
 } from '../../modules/navigation/utils/routeCongestion';
 import type { CongestionLevel } from '../../modules/incidents/types/incident.types';
 import { NAV_MARKER_MAP_IMAGES, useNavMarker } from '../../modules/preferences/store/navMarkerStore';
-import { navPerf, navPerfEnabled, navPerfNow, navPerfStart, navPerfTime } from '../../shared/utils/navPerf';
+import { navPerf } from '../../shared/utils/navPerf';
 import MapIncidentAccidentIcon from '../../../assets/images/map-incident-accident.svg';
 import MapIncidentBadWeatherIcon from '../../../assets/images/map-incident-bad-weather.svg';
 import MapIncidentBrokenRoadIcon from '../../../assets/images/map-incident-broken-road.svg';
@@ -1105,7 +1105,6 @@ const AnimatedNavLayer = memo(({
         const tick = () => {
             const now = Date.now();
             navPerf('nav.frame');
-            const endTick = navPerfStart('nav.tick');
             const dt = lastTick ? Math.min((now - lastTick) / 1000, NAV_DT_CLAMP_S) : 0.016;
             lastTick = now;
             const headAlpha = 1 - Math.exp(-dt / NAV_HEADING_TAU);
@@ -1276,7 +1275,6 @@ const AnimatedNavLayer = memo(({
                 moveCamera([lng, lat], heading);
             }
 
-            endTick();
             rafId = requestAnimationFrame(tick);
         };
 
@@ -1484,11 +1482,6 @@ export type TrafficMapRef = GebetaMapRef & {
 
 const CustomGebetaMap = forwardRef<TrafficMapRef, ExtendedGebetaMapProps>(
     ({ apiKey, center, zoom, onMapClick, onMapLongPress, onMapLoaded, mapStyleUrl, mapStyleJson, routeGeoJSON, routeStyle, isNavigating, userLocation, userHeading, showUserLocationMarker, onRegionCenterChange, onUserInteraction, incidents, rules, selectedLocation, clickedLocation, selectedDestination, routeOrigin, explorePlaces, exploreCategory, onExplorePlacePress, offerPins, onOfferPinPress, onOfferPinsVisible, taxiStations, taxiWalkRoutes, taxiRouteSegments, isTaxiNavigation, currentTaxiSegmentIndex, segmentedRoutes, routeEpoch, taxiActiveRouteGeoJSON, waypointMarkers, activeSegmentGeoJSON, previewStepLocation, externalCameraControl, isHomeMap, staticInitialCamera, freeCamera, maneuvers, boundingBox, alternativeRoutesGeoJSON, routeTimeLabels, onAlternativeRoutePress }, ref) => {
-        // TEMP (nav JS investigation): render-to-commit time of the whole map subtree
-        const renderT0 = navPerfNow();
-        useLayoutEffect(() => {
-            if (navPerfEnabled) navPerfTime('render.GebetaMap', navPerfNow() - renderT0);
-        });
         const navPuckFraction = isTaxiNavigation ? 0.52 : NAV_PUCK_SCREEN_FRACTION;
         const navMarker = useNavMarker();
         const { isDark } = useTheme();

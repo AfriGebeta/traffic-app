@@ -4,7 +4,6 @@ import type { GebetaMapRef } from '@gebeta/tiles-react-native';
 import { showToast } from '../../../shared/utils/toast';
 import { buildSegmentedRoutesFromPosition, calculateBearing, calculateDistance, matchTaxiPosition } from '../utils/navigationUtils';
 import { getAppConfig } from '../../../shared/config/remoteConfigValues';
-import { navPerfStart } from '../../../shared/utils/navPerf';
 interface UseLocationTrackingProps {
     routeCoordinates: React.MutableRefObject<[number, number][]>;
     isNavigatingRef: React.MutableRefObject<boolean>;
@@ -170,7 +169,6 @@ export const useLocationTracking = ({
             hasReachedRef.current = false;
 
             locationCallbackRef.current = (location: Location.LocationObject) => {
-                const endFix = navPerfStart('nav.fix');
                 const { latitude, longitude, heading, speed } = location.coords;
                 const taxiLegs = taxiSegmentsRef.current;
                 if (taxiLegs) {
@@ -556,7 +554,6 @@ export const useLocationTracking = ({
                 }
 
                 updateInstructionBasedOnPosition?.(displayLat, displayLng);
-                endFix();
             };
 
             const restartAtInterval = async (newInterval: number) => {
