@@ -813,7 +813,11 @@ const NAV_REDRAW_HEARTBEAT_MS = 500;
 const NAV_SETTLE_M = 0.05;
 const NAV_SETTLE_DEG = 0.1;
 
+const NAV_DRAW_MIN_MS = 28;
+
 const NAV_MAP_FPS: number | undefined = undefined;
+
+const NAV_SURFACE_VIEW = true;
 
 const NAV_PITCH = 60;
 
@@ -1179,6 +1183,7 @@ const AnimatedNavLayer = memo(({
                 draw = metresBetween(pushed.lat, pushed.lng, lat, lng) >= NAV_REDRAW_MIN_M
                     || angleDiff(pushed.heading, heading) >= NAV_REDRAW_MIN_DEG;
             }
+            if (draw && pushed && !forceDrawRef.current && now - pushed.t < NAV_DRAW_MIN_MS) draw = false;
 
             if (draw) {
                 pushed = { lat, lng, heading, t: now };
@@ -2677,7 +2682,7 @@ const CustomGebetaMap = forwardRef<TrafficMapRef, ExtendedGebetaMapProps>(
                     <MapGlassTarget style={styles.mapSurface}>
                     <MapLibreGL.MapView
                         ref={mapViewRef}
-                        surfaceView={Platform.OS === 'android' && Platform.Version < 31}
+                        surfaceView={Platform.OS === 'android' && (Platform.Version < 31 || (NAV_SURFACE_VIEW && !!isNavigating))}
                         {...(NAV_MAP_FPS ? { preferredFramesPerSecond: isNavigating ? NAV_MAP_FPS : 60 } : {})}
                         style={styles.mapSurface}
                         mapStyle={mapStyleState}
