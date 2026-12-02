@@ -19,6 +19,8 @@ const NEARBY_RADIUS_M = 5000;
 
 type Audience = 'all' | 'everyone' | 'students';
 
+const ANNOUNCE_KIND = 'announce';
+
 interface Row {
     key: string;
     placeId: string;
@@ -124,9 +126,12 @@ export default function OffersNearScreen() {
     }, [places, lang]);
 
     const kinds = useMemo(() => Array.from(new Set(allRows.map((row) => row.offer.type))), [allRows]);
+    const hasAnnouncements = kinds.includes(ANNOUNCE_KIND);
+    const offerKinds = kinds.filter((key) => key !== ANNOUNCE_KIND);
     const rows = allRows.filter(
         (row) =>
-            (audience === 'all' || (audience === 'students') === !!row.offer.studentsOnly) && (!kind || row.offer.type === kind)
+            (audience === 'all' || (audience === 'students') === !!row.offer.studentsOnly) &&
+            (kind ? row.offer.type === kind : row.offer.type !== ANNOUNCE_KIND)
     );
 
     const kindLabel = (key: string, fallback?: string) =>
@@ -202,9 +207,10 @@ export default function OffersNearScreen() {
                         setAudience('all');
                         setKind(null);
                     })}
+                    {hasAnnouncements && chip(kindLabel(ANNOUNCE_KIND), kind === ANNOUNCE_KIND, () => setKind(kind === ANNOUNCE_KIND ? null : ANNOUNCE_KIND))}
                     {chip(t('everyone'), audience === 'everyone', () => setAudience(audience === 'everyone' ? 'all' : 'everyone'))}
                     {chip(t('students-only'), audience === 'students', () => setAudience(audience === 'students' ? 'all' : 'students'))}
-                    {kinds.length > 1 && kinds.map((key) => chip(kindLabel(key), kind === key, () => setKind(kind === key ? null : key)))}
+                    {offerKinds.length > 1 && offerKinds.map((key) => chip(kindLabel(key), kind === key, () => setKind(kind === key ? null : key)))}
                 </ScrollView>
             )}
         </View>

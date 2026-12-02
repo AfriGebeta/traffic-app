@@ -8,9 +8,13 @@ export function useSignedImages(uris: (string | null | undefined)[]): Record<str
     useEffect(() => {
         if (!wanted.length) return;
         let cancelled = false;
-        void Promise.all(wanted.map(async (uri) => [uri, await resolveStorageUri(uri).catch(() => null)] as const)).then((pairs) => {
-            if (cancelled) return;
-            setImages(Object.fromEntries(pairs.filter((pair): pair is readonly [string, string] => !!pair[1])));
+        wanted.forEach((uri) => {
+            void resolveStorageUri(uri)
+                .catch(() => null)
+                .then((url) => {
+                    if (cancelled || !url) return;
+                    setImages((prev) => (prev[uri] === url ? prev : { ...prev, [uri]: url }));
+                });
         });
         return () => {
             cancelled = true;

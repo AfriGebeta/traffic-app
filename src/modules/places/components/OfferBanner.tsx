@@ -18,6 +18,7 @@ const CARD_RADIUS = 16;
 const PANEL = '#FFFFFF';
 const INK = '#16181D';
 const AnimatedTouchable = Animated.createAnimatedComponent(TouchableOpacity);
+const prefetched = new Set<string>();
 
 interface Props {
     userLocation: { lat: number; lng: number } | null;
@@ -31,6 +32,13 @@ export function OfferBanner({ userLocation }: Props) {
     const lang = i18n.language;
     const { offers } = useFeaturedOffers(userLocation);
     const images = useSignedImages(offers.map((row) => row.offer.posterUrl || row.place.image));
+    useEffect(() => {
+        Object.values(images).forEach((url) => {
+            if (prefetched.has(url)) return;
+            prefetched.add(url);
+            Image.prefetch(url).catch(() => prefetched.delete(url));
+        });
+    }, [images]);
     const [pos, setPos] = useState(0); 
     const [active, setActive] = useState(false); 
     const [width, setWidth] = useState(0);
