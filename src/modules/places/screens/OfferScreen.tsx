@@ -1,6 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Image, NativeScrollEvent, NativeSyntheticEvent, ScrollView, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,7 +12,7 @@ import { ApiError, ApiErrorCode } from '../../../shared/utils/apiErrors';
 import { ConfirmDialog } from '../../../components/ConfirmDialog';
 import { useAuthGate } from '../../register/hooks/useAuthGate';
 import { businessService } from '../services/business.service';
-import { refreshStudentCheck, useStudentCheck } from '../hooks/useStudentCheck';
+import { isPendingStudentCheck, refreshStudentCheck, useStudentCheck } from '../hooks/useStudentCheck';
 import { SelectField } from '../components/FormControls';
 import { FONT_MEDIUM, FONT_SEMIBOLD, RADIUS, RADIUS_SM, tint } from '../../campaigns/components/CampaignUi';
 import { featuredOffer, useBusinessPlace } from '../hooks/useBusinessPlace';
@@ -79,6 +79,13 @@ export default function OfferScreen() {
 
     const usable = !!offer && offer.availableNow && offer.type !== 'announce';
     const needsCheck = !!offer?.studentsOnly && !student.verified;
+
+    const studentsOnly = !!offer?.studentsOnly;
+    useFocusEffect(
+        useCallback(() => {
+            if (studentsOnly && isPendingStudentCheck()) void refreshStudentCheck();
+        }, [studentsOnly])
+    );
     const saved = !!offer && savedIds.has(offer.id);
 
     useEffect(() => {
