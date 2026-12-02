@@ -181,7 +181,7 @@ export const useIncidentAlerts = (
                     ? t('ahead')
                     : `${t('in')} ${(closestDistance * 1000).toFixed(0)} m`;
 
-                const incidentName = t(getIncidentTranslationKey(closestIncident.type));
+                const incidentName = closestIncident.customType?.trim() || t(getIncidentTranslationKey(closestIncident.type));
 
                 setActiveAlert({
                     incidentId,

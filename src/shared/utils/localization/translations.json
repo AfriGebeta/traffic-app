@@ -220,6 +220,21 @@
         "AM": "መግለጫ"
     },
     {
+        "key": "other-type-label",
+        "EN_US": "What is it?",
+        "AM": "ምንድን ነው?"
+    },
+    {
+        "key": "other-type-placeholder",
+        "EN_US": "e.g. Pothole, fallen tree",
+        "AM": "ለምሳሌ፦ ጉድጓድ፣ የወደቀ ዛፍ"
+    },
+    {
+        "key": "other-type-required",
+        "EN_US": "Please say what it is",
+        "AM": "እባክዎ ምን እንደሆነ ይግለጹ"
+    },
+    {
         "key": "describe-situation",
         "EN_US": "Describe the situation (optional)...",
         "AM": "ሁኔታውን ይግለጹ (አማራጭ)..."

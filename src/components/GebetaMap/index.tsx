@@ -261,6 +261,7 @@ interface ExtendedGebetaMapProps extends Omit<GebetaMapProps, 'center'> {
             label: string;
             icon: string | null;
         };
+        customType?: string | null;
         description: string;
         congestionLevel?: CongestionLevel | null;
         heading?: number | null;
@@ -3252,7 +3253,8 @@ const CustomGebetaMap = forwardRef<TrafficMapRef, ExtendedGebetaMapProps>(
                                     coordinate={[incident.lng, incident.lat]}
                                     anchor={INCIDENT_PIN_ANCHOR}
                                     onSelected={() => {
-                                        showToast(`Incident: ${incident.type.label || incident.type.name}`);
+                                        // OTHER carries the user's own label ("Pothole")
+                                        showToast(`Incident: ${incident.customType?.trim() || incident.type.label || incident.type.name}`);
                                     }}
                                 >
                                     <View style={{
