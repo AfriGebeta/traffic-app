@@ -430,6 +430,23 @@ export default function TrafficMap({ sharedLocation, sharedRoute, taxiDestinatio
         const center = offerCenterRef.current ?? (loc ? ([loc.lng, loc.lat] as [number, number]) : null);
         if (center) loadOfferPins(center[1], center[0]);
     }, [offersOn, hasLocation]);
+    const offersFittedRef = useRef(false);
+    useEffect(() => {
+        if (!offersOn) {
+            offersFittedRef.current = false;
+            return;
+        }
+        const places = offersState.places;
+        if (offersFittedRef.current || !offersState.loaded || !places.length) return;
+        offersFittedRef.current = true;
+        const lngs = places.map((p) => p.lng);
+        const lats = places.map((p) => p.lat);
+        mapRef.current?.flyTo({
+            center: [(Math.min(...lngs) + Math.max(...lngs)) / 2, (Math.min(...lats) + Math.max(...lats)) / 2],
+            zoom: 13,
+            duration: 1000,
+        });
+    }, [offersOn, offersState.loaded, offersState.places]);
     const handleOfferPinsVisible = useCallback((pins: OfferPin[]) => pins.forEach((pin) => trackSeen(pin.id, pin.offerId)), []);
     const offerPins: OfferPin[] = useMemo(() => {
         if (!offersOn) return [];
