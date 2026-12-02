@@ -819,7 +819,7 @@ const NAV_MAP_FPS: number | undefined = undefined;
 
 const NAV_SURFACE_VIEW = true;
 
-const NAV_PITCH = 60;
+const NAV_PITCH = 50;
 
 const metresBetween = (aLat: number, aLng: number, bLat: number, bLng: number) => {
     const dy = (bLat - aLat) * 111_320;
