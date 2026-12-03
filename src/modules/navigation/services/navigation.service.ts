@@ -12,6 +12,9 @@ const NAVIGATION_CACHE_TTL_MS = 2 * 60 * 1000;
 const navigationCache = new Map<string, { timestamp: number; data: NavigationResponse }>();
 const navigationInFlight = new Map<string, Promise<NavigationResponse | null>>();
 
+let shareClientToken: string | undefined;
+export const setShareClientToken = (token?: string) => { shareClientToken = token || undefined; };
+
 export const navigationService = {
     async geocodePlace(placeName: string): Promise<GeocodingPlace[]> {
         const response = await apiService.post<{ response: any[] }>('/api/navigation/request-geocoding', {
@@ -131,6 +134,10 @@ export const navigationService = {
 
         if (request.alternative) {
             payload.alternative = "t";
+        }
+
+        if (shareClientToken && !request.skipClientToken) {
+            payload.clientToken = shareClientToken;
         }
 
         const cacheKey = JSON.stringify(payload);

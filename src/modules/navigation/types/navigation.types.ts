@@ -46,6 +46,7 @@ export interface NavigationRequest {
     costing?: Costing;
     waypoints?: [number, number][];
     alternative?: boolean;
+    skipClientToken?: boolean;
 }
 
 export interface Maneuver {

@@ -161,6 +161,7 @@ export const useTaxiRecalculation = ({
                 origin: [from.lat, from.lng],
                 destination: [target.lat, target.lng],
                 costing: auto ? 'auto' : 'pedestrian',
+                skipClientToken: true,
             }, { timeoutMs: 12000, signal: controller.signal });
 
             if (generation !== generationRef.current ||

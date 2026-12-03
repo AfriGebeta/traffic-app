@@ -95,6 +95,7 @@ export default function ShareCodeScreen() {
                             ? JSON.stringify(data.waypoints.map(({ lat, lng, name }) => ({ lat, lng, name: name || undefined })))
                             : '',
                         routeMode: data.mode === 'walking' ? 'walking' : 'driving',
+                        routeClientToken: data.clientToken || '',
                     },
                 });
                 const to = location.name || 'a place';

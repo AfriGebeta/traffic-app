@@ -256,6 +256,7 @@ export default function AIAssistantScreen() {
                         origin: [userLocation.lat, userLocation.lng],
                         destination: [place.latitude, place.longitude],
                         costing: 'auto',
+                        skipClientToken: true,
                     })
                     .catch(() => null);
                 (globalThis as any).__voiceRoutePrefetch = {

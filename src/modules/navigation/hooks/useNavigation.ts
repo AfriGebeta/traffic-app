@@ -3,7 +3,7 @@ import * as Location from '../../../shared/services/location';
 import type { GebetaMapRef } from '@gebeta/tiles-react-native';
 import type { TrafficMapRef } from '../../../components/GebetaMap';
 import type { GeocodingPlace, Leg, Maneuver } from '../types/navigation.types';
-import { navigationService } from '../services/navigation.service';
+import { navigationService, setShareClientToken } from '../services/navigation.service';
 import { showToast } from '../../../shared/utils/toast';
 import { voiceNavigationService } from '../services/voice-navigation.service';
 import { decodePolyline } from '../../../shared/utils/polyline';
@@ -359,6 +359,10 @@ export const useNavigation = (
             return;
         }
 
+        if (!targetDestination.id?.startsWith('shared-route-dest-')) {
+            setShareClientToken(undefined);
+        }
+
         if (!mapRef.current) {
             showToast('Map Error: Map reference is not available');
             return;
@@ -712,6 +716,7 @@ export const useNavigation = (
     stopNavigationRef.current = handleStopNavigation;
 
     const handleClearRoute = () => {
+        setShareClientToken(undefined);
         setRouteGeoJSON(null);
         setSelectedDestination(null);
         setWaypoints([]);

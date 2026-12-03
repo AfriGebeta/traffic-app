@@ -50,6 +50,7 @@ function routeFromParams(params: RouteParams): SharedRoute | undefined {
     waypoints: waypointsFromParam(params.routeWaypoints),
     mode: params.routeMode === 'walking' ? 'walking' : 'driving',
     nonce: typeof params.routeNonce === 'string' && params.routeNonce ? params.routeNonce : undefined,
+    clientToken: typeof params.routeClientToken === 'string' && params.routeClientToken ? params.routeClientToken : undefined,
   };
 }
 

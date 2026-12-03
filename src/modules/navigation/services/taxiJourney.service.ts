@@ -10,6 +10,7 @@ export async function changeTaxiDropoff(
 ): Promise<TaxiNavigationResponse> {
     const ride = await navigationService.getNavigation({
         origin: [from.lat, from.lng], destination: [dropoff.lat, dropoff.lng], costing: 'auto',
+        skipClientToken: true,
     });
     const trip = ride?.data?.trip;
     if (!trip?.legs?.length) throw new Error('No road route');
