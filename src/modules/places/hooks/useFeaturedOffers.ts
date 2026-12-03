@@ -12,10 +12,14 @@ const metresBetween = (a: { lat: number; lng: number }, b: { lat: number; lng: n
     return Math.sqrt(x * x + y * y) * 6371000;
 };
 
+let lastResult: { at: number; lat: number; lng: number; offers: FeaturedOffer[] } | null = null;
+
 export function useFeaturedOffers(location: { lat: number; lng: number } | null, enabled = true) {
-    const [offers, setOffers] = useState<FeaturedOffer[]>([]);
-    const [loaded, setLoaded] = useState(false);
-    const last = useRef<{ at: number; lat: number; lng: number } | null>(null);
+    const [offers, setOffers] = useState<FeaturedOffer[]>(() => lastResult?.offers ?? []);
+    const [loaded, setLoaded] = useState(!!lastResult);
+    const last = useRef<{ at: number; lat: number; lng: number } | null>(
+        lastResult ? { at: lastResult.at, lat: lastResult.lat, lng: lastResult.lng } : null
+    );
     const inFlight = useRef(false);
     const [tick, setTick] = useState(0);
     const mounted = useRef(true);
@@ -44,7 +48,9 @@ export function useFeaturedOffers(location: { lat: number; lng: number } | null,
         businessService
             .featuredOffers(lat, lng)
             .then((rows) => {
-                if (mounted.current) setOffers(rows.filter((row) => row?.place?.id && row?.offer?.id));
+                const valid = rows.filter((row) => row?.place?.id && row?.offer?.id);
+                lastResult = { at: Date.now(), lat, lng, offers: valid };
+                if (mounted.current) setOffers(valid);
             })
             .catch(() => undefined)
             .finally(() => {

@@ -220,6 +220,21 @@
         "AM": "መግለጫ"
     },
     {
+        "key": "other-type-label",
+        "EN_US": "What is it?",
+        "AM": "ምንድን ነው?"
+    },
+    {
+        "key": "other-type-placeholder",
+        "EN_US": "e.g. Pothole, fallen tree",
+        "AM": "ለምሳሌ፦ ጉድጓድ፣ የወደቀ ዛፍ"
+    },
+    {
+        "key": "other-type-required",
+        "EN_US": "Please say what it is",
+        "AM": "እባክዎ ምን እንደሆነ ይግለጹ"
+    },
+    {
         "key": "describe-situation",
         "EN_US": "Describe the situation (optional)...",
         "AM": "ሁኔታውን ይግለጹ (አማራጭ)..."
@@ -5155,6 +5170,11 @@
         "AM": "ቀይ መኪና"
     },
     {
+        "key": "marker-car-3d",
+        "EN_US": "3D car",
+        "AM": "3D መኪና"
+    },
+    {
         "key": "marker-classic-puck",
         "EN_US": "Default",
         "AM": "የነበረ"
@@ -6992,7 +7012,7 @@
     {
         "key": "offer-added",
         "EN_US": "Offer added",
-        "AM": "ቅናሹ ተጨምሯል"
+        "AM": "ቅናሹ ተጨምሯል።"
     },
     {
         "key": "offer-added-pin-hint",

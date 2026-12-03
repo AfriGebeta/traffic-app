@@ -85,7 +85,10 @@ const itemTitle = (item: Submission, language: string, t: Translate): string => 
         pickLocalized(fields.name, language) || pickLocalized({ en: fields.nameEn, am: fields.nameAm }, language);
     if (name) return name;
     if (typeof fields.type !== 'string') return '';
-    if (item.kind === 'incident') return t(getIncidentTranslationKey(fields.type));
+    if (item.kind === 'incident') {
+        if (typeof fields.customType === 'string' && fields.customType.trim()) return fields.customType.trim();
+        return t(getIncidentTranslationKey(fields.type));
+    }
     if (item.kind === 'traffic_rule') {
         const keys = RULE_TRANSLATION_MAP[fields.type];
         return keys ? t(keys.name) : fields.type;

@@ -73,6 +73,7 @@ export function UserLocationProvider({ children }: { children: ReactNode }) {
                 setUserLocation({
                     lat: coords.latitude,
                     lng: coords.longitude,
+                    accuracy: coords.accuracy ?? undefined,
                 });
             };
 

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { AppState, AppStateStatus } from 'react-native';
 import { getAccessToken, onSessionExpired, onSessionStarted } from '../../../shared/services/auth-session';
 import { businessService } from '../services/business.service';
 import { StudentCheck } from '../types/business.types';
@@ -46,11 +47,18 @@ export const isVerifiedStudent = (check: StudentCheck | null): boolean => {
     return Number.isNaN(until) || until > Date.now();
 };
 
+export const isPendingStudentCheck = () => state.check?.status === 'PENDING';
+
 const subscribeSession = () => {
     if (subscribed) return;
     subscribed = true;
     onSessionStarted(() => void refreshStudentCheck());
     onSessionExpired(() => set({ check: null, loaded: true }));
+    let appState: AppStateStatus = AppState.currentState;
+    AppState.addEventListener('change', (next) => {
+        if (appState !== 'active' && next === 'active' && isPendingStudentCheck()) void refreshStudentCheck();
+        appState = next;
+    });
 };
 
 export function useStudentCheck() {

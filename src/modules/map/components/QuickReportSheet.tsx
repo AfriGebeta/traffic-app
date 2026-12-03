@@ -40,6 +40,7 @@ import { askForNotifications } from '../../../shared/services/notificationPermis
 const AUTO_REPORT_MS = 5000;
 const TILE_CIRCLE = 76;
 const TRAFFIC_JAM = 'TRAFFIC_JAM';
+const OTHER = 'OTHER';
 
 let cachedRuleTypes: TrafficRuleType[] | null = null;
 
@@ -198,9 +199,52 @@ export const QuickReportSheet: React.FC<QuickReportSheetProps> = ({
         [stopCountdown, onClose, onIncidentReported, t]
     );
 
+    const navigateToDetails = React.useCallback((sel: Selection, location: ReportLocation | null) => {
+        const lat = location?.lat.toString() ?? '';
+        const lng = location?.lng.toString() ?? '';
+        const heading = location?.heading?.toString() ?? '';
+
+        onNavigateToReport?.();
+        if (sel.kind === 'incident') {
+            const params = new URLSearchParams({
+                typeName: sel.typeName,
+                lat,
+                lng,
+                refresh: 'true',
+                isNavigating: 'true',
+                heading,
+            });
+            if (sel.typeName === TRAFFIC_JAM) params.set('congestionLevel', congestionLevelRef.current);
+            router.push(`/incident-report?${params.toString()}`);
+        } else {
+            const { rule } = sel;
+            const translationKeys = RULE_TRANSLATION_MAP[rule.name];
+            router.push({
+                pathname: '/rules/add',
+                params: {
+                    typeId: rule.id,
+                    typeName: translationKeys ? t(translationKeys.name) : rule.name,
+                    typeRawName: rule.name,
+                    typeDescription: translationKeys ? t(translationKeys.description) : rule.description,
+                    typeImg: rule.img,
+                    isNavigating: 'true',
+                    lat,
+                    lng,
+                    heading,
+                    fromReportSheet: 'true',
+                },
+            });
+        }
+        onClose();
+    }, [onNavigateToReport, router, t, onClose]);
+
     const select = React.useCallback(
         (sel: Selection) => {
             const location = userLocation;
+            if (sel.kind === 'incident' && sel.typeName === OTHER) {
+                navigateToDetails(sel, location);
+                return;
+            }
             setSelection(sel);
             setReportLocation(location);
             congestionLevelRef.current = DEFAULT_CONGESTION_LEVEL;
@@ -213,7 +257,7 @@ export const QuickReportSheet: React.FC<QuickReportSheetProps> = ({
                 submit(sel, location);
             }, AUTO_REPORT_MS);
         },
-        [userLocation, progress, submit]
+        [userLocation, progress, submit, navigateToDetails]
     );
 
     const openCamera = React.useCallback(() => {
@@ -248,43 +292,8 @@ export const QuickReportSheet: React.FC<QuickReportSheetProps> = ({
     const openDetails = React.useCallback(() => {
         if (!selection) return;
         stopCountdown();
-        const lat = reportLocation?.lat.toString() ?? '';
-        const lng = reportLocation?.lng.toString() ?? '';
-        const heading = reportLocation?.heading?.toString() ?? '';
-
-        onNavigateToReport?.();
-        if (selection.kind === 'incident') {
-            const params = new URLSearchParams({
-                typeName: selection.typeName,
-                lat,
-                lng,
-                refresh: 'true',
-                isNavigating: 'true',
-                heading,
-            });
-            if (selection.typeName === TRAFFIC_JAM) params.set('congestionLevel', congestionLevelRef.current);
-            router.push(`/incident-report?${params.toString()}`);
-        } else {
-            const { rule } = selection;
-            const translationKeys = RULE_TRANSLATION_MAP[rule.name];
-            router.push({
-                pathname: '/rules/add',
-                params: {
-                    typeId: rule.id,
-                    typeName: translationKeys ? t(translationKeys.name) : rule.name,
-                    typeRawName: rule.name,
-                    typeDescription: translationKeys ? t(translationKeys.description) : rule.description,
-                    typeImg: rule.img,
-                    isNavigating: 'true',
-                    lat,
-                    lng,
-                    heading,
-                    fromReportSheet: 'true',
-                },
-            });
-        }
-        onClose();
-    }, [selection, reportLocation, stopCountdown, onNavigateToReport, router, t, onClose]);
+        navigateToDetails(selection, reportLocation);
+    }, [selection, reportLocation, stopCountdown, navigateToDetails]);
 
     const progressStyle = useAnimatedStyle(() => ({
         width: `${progress.value * 100}%`,
