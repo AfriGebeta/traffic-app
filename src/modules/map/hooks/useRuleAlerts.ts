@@ -56,6 +56,10 @@ const isRuleOnRouteAhead = (
     return false;
 };
 
+const JUNCTION_SEARCH_RADIUS_M = 400;
+const JUNCTION_RETRY_MS = 1500;
+const JUNCTION_MAX_ATTEMPTS = 6;
+
 interface ActiveRuleAlert {
     ruleId: string;
     ruleName: string;
@@ -77,7 +81,7 @@ export const useRuleAlerts = (
     const passedRules = useRef<Set<string>>(new Set());
     const previousDistances = useRef<Map<string, number>>(new Map());
 
-    const pinnedLight = useRef<{ rule: TrafficRuleReport; activation: Coordinate; target: Coordinate | null } | null>(null);
+    const pinnedLight = useRef<{ rule: TrafficRuleReport; activation: Coordinate; target: Coordinate | null; gaveUp: boolean } | null>(null);
     const lastRoute = useRef(routeCoordinates);
     const [intersectionRevision, setIntersectionRevision] = useState(0);
 
@@ -94,12 +98,16 @@ export const useRuleAlerts = (
         let closestRule: TrafficRuleReport | null = null;
         let closestDistance = Infinity;
 
+        const alertDistanceKm = getAppConfig().ruleAlertDistanceKm;
         for (const rule of pinnedLight.current ? [] : rules) {
             if (passedRules.current.has(rule.id)) {
                 continue;
             }
 
             const distance = calculateDistance(userLocation.lat, userLocation.lng, rule.lat, rule.lng);
+            if (distance > alertDistanceKm || distance >= closestDistance) {
+                continue;
+            }
 
             const onRouteAhead = isRuleOnRouteAhead(
                 userLocation.lat,
@@ -109,7 +117,7 @@ export const useRuleAlerts = (
                 routeCoordinates
             );
 
-            if (onRouteAhead && distance <= getAppConfig().ruleAlertDistanceKm && distance < closestDistance) {
+            if (onRouteAhead) {
                 closestRule = rule;
                 closestDistance = distance;
             }
@@ -129,14 +137,15 @@ export const useRuleAlerts = (
 
             const isPersistentLight = closestRule.type.name === 'Traffic Light' && !!queryRoadFeatures;
             if (isPersistentLight && !pinnedLight.current) {
-                pinnedLight.current = { rule: closestRule, activation: [userLocation.lng, userLocation.lat], target: null };
+                pinnedLight.current = { rule: closestRule, activation: [userLocation.lng, userLocation.lat], target: null, gaveUp: false };
             }
+            const clearsAtJunction = isPersistentLight && !pinnedLight.current?.gaveUp;
             const target = pinnedLight.current?.target;
             const reachedLightJunction = !!target && !!routeCoordinates && reachedIntersection(
                 routeCoordinates, target, [userLocation.lng, userLocation.lat]
             );
 
-            if (isPersistentLight ? reachedLightJunction : reachedRule && isMovingAway) {
+            if (clearsAtJunction ? reachedLightJunction : reachedRule && isMovingAway) {
                 pinnedLight.current = null;
                 passedRules.current.add(ruleId);
                 setActiveAlert(null);
@@ -174,20 +183,30 @@ export const useRuleAlerts = (
         let cancelled = false;
         let timer: ReturnType<typeof setTimeout> | undefined;
         const light = pinnedLight.current;
+        let attempts = 0;
         const findJunction = async () => {
-            if (cancelled || light !== pinnedLight.current || light.target) return;
+            if (cancelled || light !== pinnedLight.current || light.target || light.gaveUp) return;
+            attempts += 1;
             try {
                 const features = await queryRoadFeatures();
                 if (cancelled || light !== pinnedLight.current) return;
-                light.target = trafficLightIntersection(routeCoordinates, roadIntersections(features),
-                    [light.rule.lng, light.rule.lat], light.activation);
+                const lightPoint: Coordinate = [light.rule.lng, light.rule.lat];
+                light.target = trafficLightIntersection(routeCoordinates,
+                    roadIntersections(features, { point: lightPoint, radiusM: JUNCTION_SEARCH_RADIUS_M }),
+                    lightPoint, light.activation);
                 if (light.target) {
                     setIntersectionRevision(value => value + 1);
                     return;
                 }
             } catch {
             }
-            if (!cancelled) timer = setTimeout(findJunction, 1500);
+            if (cancelled) return;
+            if (attempts >= JUNCTION_MAX_ATTEMPTS) {
+                light.gaveUp = true;
+                setIntersectionRevision(value => value + 1);
+                return;
+            }
+            timer = setTimeout(findJunction, JUNCTION_RETRY_MS);
         };
         void findJunction();
         return () => { cancelled = true; if (timer) clearTimeout(timer); };

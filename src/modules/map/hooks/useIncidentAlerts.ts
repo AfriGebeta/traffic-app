@@ -126,6 +126,7 @@ export const useIncidentAlerts = (
         let closestIncident: Incident | null = null;
         let closestDistance = Infinity;
 
+        const alertDistanceKm = getAppConfig().incidentAlertDistanceKm;
         for (const incident of incidents) {
             if (passedIncidents.current.has(incident.id) || dismissedIncidents.current.has(incident.id)) {
                 continue;
@@ -139,6 +140,10 @@ export const useIncidentAlerts = (
                 incident.lng
             );
 
+            if (distance > alertDistanceKm || distance >= closestDistance) {
+                continue;
+            }
+
             const onRouteAhead = isIncidentOnRouteAhead(
                 userLocation.lat,
                 userLocation.lng,
@@ -147,7 +152,7 @@ export const useIncidentAlerts = (
                 routeCoordinates
             );
 
-            if (onRouteAhead && distance <= getAppConfig().incidentAlertDistanceKm && distance < closestDistance) {
+            if (onRouteAhead) {
                 closestIncident = incident;
                 closestDistance = distance;
             }
@@ -176,7 +181,7 @@ export const useIncidentAlerts = (
                     ? t('ahead')
                     : `${t('in')} ${(closestDistance * 1000).toFixed(0)} m`;
 
-                const incidentName = t(getIncidentTranslationKey(closestIncident.type));
+                const incidentName = closestIncident.customType?.trim() || t(getIncidentTranslationKey(closestIncident.type));
 
                 setActiveAlert({
                     incidentId,

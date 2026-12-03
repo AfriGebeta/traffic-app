@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
-import { ActivityIndicator, ScrollView, Text, TouchableOpacity, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import React, { useCallback, useState } from 'react';
+import { ActivityIndicator, RefreshControl, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,7 +11,7 @@ import { FONT_MEDIUM, RADIUS, RADIUS_SM, SkeletonBlock, tint } from '../../campa
 import { useAuthGate } from '../../register/hooks/useAuthGate';
 import { businessService } from '../services/business.service';
 import { isActive, pickLabel, usePlaceCatalog } from '../services/placeCatalog';
-import { setStudentCheck, useStudentCheck } from '../hooks/useStudentCheck';
+import { refreshStudentCheck, setStudentCheck, useStudentCheck } from '../hooks/useStudentCheck';
 import { StudentCheck } from '../types/business.types';
 
 type Step = 'school' | 'photo';
@@ -30,6 +30,19 @@ export default function StudentCheckScreen() {
     const [areaKey, setAreaKey] = useState<string | null>(null);
     const [photos, setPhotos] = useState<UploadedPhoto[]>([]);
     const [sending, setSending] = useState(false);
+    const [refreshing, setRefreshing] = useState(false);
+
+    useFocusEffect(
+        useCallback(() => {
+            void refreshStudentCheck();
+        }, [])
+    );
+
+    const pullRefresh = async () => {
+        setRefreshing(true);
+        await refreshStudentCheck();
+        setRefreshing(false);
+    };
 
     const schools = (catalog?.campusAreas ?? []).filter(isActive);
     const areaLabel = (key: string) => pickLabel(schools.find((s) => s.key === key)?.label ?? catalog?.campusAreas.find((s) => s.key === key)?.label, lang, key);
@@ -81,7 +94,11 @@ export default function StudentCheckScreen() {
                 )}
             </View>
 
-            <ScrollView className="flex-1 px-4" contentContainerStyle={{ paddingTop: 12, paddingBottom: 24, gap: 12 }}>
+            <ScrollView
+                className="flex-1 px-4"
+                contentContainerStyle={{ paddingTop: 12, paddingBottom: 24, gap: 12 }}
+                refreshControl={showForm ? undefined : <RefreshControl refreshing={refreshing} onRefresh={pullRefresh} />}
+            >
                 {!loaded && (
                     <>
                         <SkeletonBlock height={96} />

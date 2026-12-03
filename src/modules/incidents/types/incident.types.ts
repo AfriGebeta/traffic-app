@@ -21,6 +21,7 @@ export interface Incident {
     lat: number;
     lng: number;
     type: IncidentTypeFromAPI;
+    customType?: string | null;
     description: string;
     direction?: string;
     heading?: number | null;
@@ -39,6 +40,7 @@ export interface IncidentReportRequest {
     lat: number;
     lng: number;
     type: string;
+    customType?: string;
     description: string;
     direction?: string;
     heading?: number;

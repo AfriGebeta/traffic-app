@@ -52,7 +52,8 @@ export const useIncidentReport = () => {
         images?: string[],
         congestionLevel?: CongestionLevel,
         heading?: number,
-        deviceFields?: DeviceFields
+        deviceFields?: DeviceFields,
+        customType?: string
     ): Promise<IncidentReportResult> => {
         setLoading(true);
         setError(null);
@@ -69,6 +70,7 @@ export const useIncidentReport = () => {
                 lat: locationToUse.lat,
                 lng: locationToUse.lng,
                 type: typeName,
+                ...(customType && { customType }),
                 description,
                 direction,
                 ...(heading !== undefined && { heading }),

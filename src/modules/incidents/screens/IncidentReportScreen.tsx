@@ -85,6 +85,9 @@ export default function IncidentReportScreen() {
 
     const [pickedLocation, setPickedLocation] = useState<{ lat: number; lng: number } | null>(null);
     const [description, setDescription] = useState('');
+    const isOther = incidentTypeName === 'OTHER';
+    const [customType, setCustomType] = useState('');
+    const customTypeMissing = isOther && customType.trim().length === 0;
     const [direction, setDirection] = useState('');
     const [images, setImages] = useState<UploadedPhoto[]>([]);
     const inCampaign = !!useScoringCampaign('incident');
@@ -121,6 +124,11 @@ export default function IncidentReportScreen() {
             return;
         }
 
+        if (customTypeMissing) {
+            showToast(t('other-type-required'));
+            return;
+        }
+
         // campaigns only accept incidents with a photo
         if (inCampaign && images.length === 0) {
             showToast(t('campaign-photo-required'));
@@ -136,7 +144,8 @@ export default function IncidentReportScreen() {
             congestionLevel,
             // a map-picked spot isn't where the driver is heading
             pickedLocation ? undefined : passedHeading,
-            photoFix ? deviceFieldsFromFix(photoFix) : undefined
+            photoFix ? deviceFieldsFromFix(photoFix) : undefined,
+            isOther ? customType.trim() : undefined
         );
 
         if (incident) {
@@ -254,6 +263,31 @@ export default function IncidentReportScreen() {
                         </View>
                     </View>
 
+                    {isOther && (
+                        <>
+                            <FieldLabel label={t('other-type-label')} />
+                            <TextInput
+                                className="mb-5"
+                                style={{
+                                    borderRadius: RADIUS_SM,
+                                    borderWidth: 1,
+                                    minHeight: 48,
+                                    paddingHorizontal: 14,
+                                    fontSize: 15,
+                                    backgroundColor: theme.surface,
+                                    borderColor: theme.border,
+                                    color: theme.textPrimary,
+                                }}
+                                placeholder={t('other-type-placeholder')}
+                                placeholderTextColor={theme.textSecondary}
+                                value={customType}
+                                onChangeText={setCustomType}
+                                maxLength={50}
+                                autoFocus
+                            />
+                        </>
+                    )}
+
                     <FieldLabel label={t('description')} />
 
                     <TextInput
@@ -313,7 +347,7 @@ export default function IncidentReportScreen() {
                         textStyle={{ fontSize: 16, fontWeight: 'normal', fontFamily: FONT_MEDIUM }}
                         title={t('submit-report')}
                         onPress={handleSubmit}
-                        disabled={!location}
+                        disabled={!location || customTypeMissing}
                         loading={loading}
                     />
 

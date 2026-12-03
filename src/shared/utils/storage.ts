@@ -1,4 +1,7 @@
-import { apiService } from '../services/api';
+import { getAppCheckToken } from './appCheck';
+import { CLIENT_HEADERS } from './clientHeaders';
+
+const API_URL = process.env.EXPO_PUBLIC_API_URL!;
 
 const BUCKET_SEGMENT = 'traffic-app';
 const CACHE_TTL_MS = 55 * 60 * 1000;
@@ -42,10 +45,17 @@ export const resolveStorageUri = async (value?: string | null): Promise<string |
     const inFlight = pending.get(key);
     if (inFlight) return inFlight;
 
-    const request = apiService
-        .get<{ url: string }>(`/api/uploads/presigned?key=${encodeURIComponent(key)}`)
-        .then((response) => {
-            const url = response.data?.url;
+    const request = getAppCheckToken()
+        .catch(() => null)
+        .then((appCheckToken) =>
+            fetch(`${API_URL}/api/uploads/presigned?key=${encodeURIComponent(key)}`, {
+                headers: { ...CLIENT_HEADERS, ...(appCheckToken ? { 'X-Firebase-AppCheck': appCheckToken } : {}) },
+            })
+        )
+        .then((response) => (response.ok ? (response.json() as Promise<{ url?: string }>) : null))
+        .catch(() => null)
+        .then((data) => {
+            const url = data?.url;
             if (!url) {
                 console.error(`presign: no url returned for key "${key}" (from "${trimmed}")`);
                 return null;

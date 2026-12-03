@@ -19,6 +19,8 @@ const NEARBY_RADIUS_M = 5000;
 
 type Audience = 'all' | 'everyone' | 'students';
 
+const ANNOUNCE_KIND = 'announce';
+
 interface Row {
     key: string;
     placeId: string;
@@ -106,7 +108,8 @@ export default function OffersNearScreen() {
     const today = isoDate(new Date());
     const hero = featured[0];
     const imageByPlace = useMemo(() => Object.fromEntries(featured.map((row) => [row.place.id, row.place.image])), [featured]);
-    const images = useSignedImages([hero?.place.image, ...featured.map((row) => row.place.image)]);
+    const heroImage = hero ? hero.offer.posterUrl || hero.place.image : null;
+    const images = useSignedImages([heroImage, ...featured.map((row) => row.place.image)]);
 
     const allRows: Row[] = useMemo(() => {
         const rows = places.flatMap((place) =>
@@ -123,9 +126,12 @@ export default function OffersNearScreen() {
     }, [places, lang]);
 
     const kinds = useMemo(() => Array.from(new Set(allRows.map((row) => row.offer.type))), [allRows]);
+    const hasAnnouncements = kinds.includes(ANNOUNCE_KIND);
+    const offerKinds = kinds.filter((key) => key !== ANNOUNCE_KIND);
     const rows = allRows.filter(
         (row) =>
-            (audience === 'all' || (audience === 'students') === !!row.offer.studentsOnly) && (!kind || row.offer.type === kind)
+            (audience === 'all' || (audience === 'students') === !!row.offer.studentsOnly) &&
+            (kind ? row.offer.type === kind : row.offer.type !== ANNOUNCE_KIND)
     );
 
     const kindLabel = (key: string, fallback?: string) =>
@@ -169,8 +175,8 @@ export default function OffersNearScreen() {
                     className="mb-4 overflow-hidden"
                     style={{ borderRadius: RADIUS, borderWidth: 1, borderColor: theme.border, backgroundColor: theme.background }}
                 >
-                    {hero.place.image && images[hero.place.image] ? (
-                        <Image source={{ uri: images[hero.place.image] }} style={{ width: '100%', height: 150, backgroundColor: theme.surface }} resizeMode="cover" />
+                    {heroImage && images[heroImage] ? (
+                        <Image source={{ uri: images[heroImage] }} style={{ width: '100%', height: 150, backgroundColor: theme.surface }} resizeMode="cover" />
                     ) : (
                         <View className="items-center justify-center" style={{ height: 96, backgroundColor: theme.surface }}>
                             <Ionicons name="pricetag-outline" size={28} color={theme.textSecondary} />
@@ -201,9 +207,10 @@ export default function OffersNearScreen() {
                         setAudience('all');
                         setKind(null);
                     })}
+                    {hasAnnouncements && chip(kindLabel(ANNOUNCE_KIND), kind === ANNOUNCE_KIND, () => setKind(kind === ANNOUNCE_KIND ? null : ANNOUNCE_KIND))}
                     {chip(t('everyone'), audience === 'everyone', () => setAudience(audience === 'everyone' ? 'all' : 'everyone'))}
                     {chip(t('students-only'), audience === 'students', () => setAudience(audience === 'students' ? 'all' : 'students'))}
-                    {kinds.length > 1 && kinds.map((key) => chip(kindLabel(key), kind === key, () => setKind(kind === key ? null : key)))}
+                    {offerKinds.length > 1 && offerKinds.map((key) => chip(kindLabel(key), kind === key, () => setKind(kind === key ? null : key)))}
                 </ScrollView>
             )}
         </View>
