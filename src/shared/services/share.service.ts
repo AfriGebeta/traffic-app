@@ -45,6 +45,7 @@ export interface ResolvedShare {
     mode?: ShareRouteMode | null;
     sender?: ShareUser | null;
     recipient?: ShareUser | null;
+    clientToken?: string | null;
     createdAt: string;
     expiresAt: string | null;
 }

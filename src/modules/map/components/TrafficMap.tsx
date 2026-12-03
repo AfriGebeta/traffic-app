@@ -10,6 +10,7 @@ import { IncidentAlert } from './IncidentAlert';
 
 import { MapOverlay } from './MapOverlay';
 import { ExploreResultsSheet } from './ExploreResultsSheet';
+import { setShareClientToken } from '../../navigation/services/navigation.service';
 import { IncidentReportSheet } from './IncidentReportSheet';
 import { ExploreSheet } from '../../explore/components/ExploreSheet';
 import { RoutePreview } from '../../navigation/components/RoutePreview';
@@ -76,6 +77,7 @@ export interface SharedRoute {
     waypoints: { lat: number; lng: number; name?: string }[];
     mode: 'driving' | 'walking';
     nonce?: string;
+    clientToken?: string;
 }
 
 interface TrafficMapProps {
@@ -969,6 +971,7 @@ export default function TrafficMap({ sharedLocation, sharedRoute, taxiDestinatio
         setWaypoints(stops);
         setSelectedDestination(destination);
         setCurrentCosting(costing);
+        setShareClientToken(sharedRoute.clientToken);
         handleNavigate(setUserLocation, destination, costing, stops, origin);
     }, [sharedRouteKey, isMapLoaded, userLocation]);
 
@@ -1160,7 +1163,8 @@ export default function TrafficMap({ sharedLocation, sharedRoute, taxiDestinatio
                                     const { navigationService } = await import('../../navigation/services/navigation.service');
                                     const walkRoute = await navigationService.getNavigation({
                                         origin: [startNode.lat, startNode.lng],
-                                        destination: [endNode.lat, endNode.lng]
+                                        destination: [endNode.lat, endNode.lng],
+                                        skipClientToken: true,
                                     });
 
                                     if (walkRoute?.data?.trip?.legs?.[0]?.shape) {
@@ -1219,7 +1223,8 @@ export default function TrafficMap({ sharedLocation, sharedRoute, taxiDestinatio
                 const { navigationService } = await import('../../navigation/services/navigation.service');
                 const routeData = await navigationService.getNavigation({
                     origin: [taxiRouteData.startNode.lat, taxiRouteData.startNode.lng],
-                    destination: [taxiRouteData.endNode.lat, taxiRouteData.endNode.lng]
+                    destination: [taxiRouteData.endNode.lat, taxiRouteData.endNode.lng],
+                    skipClientToken: true,
                 });
 
                 if (cancelled) return;
