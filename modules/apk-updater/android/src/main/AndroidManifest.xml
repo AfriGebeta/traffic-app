@@ -1,0 +1,4 @@
+<manifest>
+  <!-- Intentionally empty. The install permission, file provider and update receiver are added
+       by plugins/withApkUpdater.js only when prebuilding with APK_BUILD=1, so Play builds never get them. -->
+</manifest>

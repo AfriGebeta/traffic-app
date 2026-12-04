@@ -18,6 +18,9 @@ import { ForceUpdateModal } from '../components/ForceUpdateModal';
 import { UpdateBanner } from '../components/UpdateBanner';
 import { UpdateReadySnackbar } from '../components/UpdateReadySnackbar';
 import { useInAppUpdate } from '../shared/hooks/useInAppUpdate';
+import { useApkUpdate } from '../shared/hooks/useApkUpdate';
+import { ApkUpdateDialog } from '../components/ApkUpdateDialog';
+import * as Application from 'expo-application';
 import { isNavigationPath } from '../shared/utils/navigationPaths';
 import { ToastHost } from '../shared/components/ToastHost';
 import { PointsPopupHost } from '../modules/campaigns/components/PointsPopupHost';
@@ -113,9 +116,21 @@ function AppShell() {
   useOrientationPolicy();
   const { updateRequired, updateAvailable, latestVersion, storeUrl } = useRemoteConfig();
   const pathname = usePathname();
-  const inAppUpdate = useInAppUpdate({ updateRequired, updateAvailable, latestVersion, pathname });
+  // direct-download APK builds update from latest.json (useApkUpdate); Play builds keep the Play flow below.
+  const apkUpdate = useApkUpdate();
+  const playUpdates = !apkUpdate.enabled;
+  const inAppUpdate = useInAppUpdate({
+    updateRequired,
+    updateAvailable: playUpdates && updateAvailable,
+    latestVersion,
+    pathname,
+  });
   const showUpdateBanner =
-    updateAvailable && !updateRequired && pathname === '/' && inAppUpdate.status === 'fallback';
+    playUpdates && updateAvailable && !updateRequired && pathname === '/' && inAppUpdate.status === 'fallback';
+  const showApkUpdate =
+    apkUpdate.enabled &&
+    !isNavigationPath(pathname) &&
+    (apkUpdate.phase !== 'offer' || !!apkUpdate.release?.required || pathname === '/');
   const backgroundedAtRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -241,7 +256,20 @@ function AppShell() {
                     visible={inAppUpdate.readyToInstall && !updateRequired && !isNavigationPath(pathname)}
                     onRestart={inAppUpdate.install}
                   />
-                  <ForceUpdateModal visible={updateRequired} storeUrl={storeUrl} />
+                  <ForceUpdateModal visible={playUpdates && updateRequired} storeUrl={storeUrl} />
+                  <ApkUpdateDialog
+                    visible={showApkUpdate}
+                    phase={apkUpdate.phase}
+                    release={apkUpdate.release}
+                    progress={apkUpdate.progress}
+                    updatedTo={apkUpdate.updatedTo}
+                    currentVersion={Application.nativeApplicationVersion ?? ''}
+                    onDownload={apkUpdate.download}
+                    onInstall={apkUpdate.install}
+                    onAllowInstalls={apkUpdate.allowInstalls}
+                    onLater={apkUpdate.later}
+                    onDismissUpdated={apkUpdate.dismissUpdated}
+                  />
                 </IncidentFiltersProvider>
               </LocationProvider>
             </UserLocationProvider>

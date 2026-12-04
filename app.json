@@ -175,7 +175,8 @@
         }
       ],
       "./plugins/withEarlyRotationUnlock",
-      "./plugins/withSafeActivityResult"
+      "./plugins/withSafeActivityResult",
+      "./plugins/withApkUpdater"
     ],
     "experiments": {
       "typedRoutes": true,
