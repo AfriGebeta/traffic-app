@@ -26,7 +26,8 @@ interface UseLocationTrackingProps {
     currentManeuverIndexRef?: React.MutableRefObject<number>;
     setCurrentSpeed?: (speed: number) => void;
     onTaxiFix?: (fix: { lat: number; lng: number; accuracy?: number; speed?: number; timestamp?: number }) => void;
-    // Taxi-specific
+
+    
     taxiSegments?: Array<{
         polyline: string;
         type: string;
