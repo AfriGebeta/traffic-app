@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useCallback, ReactNode, useEffect } from 'react';
+import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRemoteConfig, type RemoteMapStyle } from '../../../shared/contexts/RemoteConfigContext';
 
@@ -18,10 +19,14 @@ const STORAGE_KEY = '@map_theme';
 const isDarkStyle = (styleId: string, url: string): boolean =>
     /dark|night/i.test(styleId) || /dark|night/i.test(url);
 
-const processRemoteStyle = async (url: string, apiKey: string, styleId: string): Promise<Record<string, unknown>> => {
+const processRemoteStyle = async (url: string, apiKey: string, styleId: string): Promise<Record<string, unknown> | undefined> => {
     try {
         const response = await fetch(url);
+        if (!response.ok) throw new Error(`style ${styleId}: HTTP ${response.status}`);
         const style = await response.json();
+        if (!style || typeof style.sources !== 'object' || !Array.isArray(style.layers)) {
+            throw new Error(`style ${styleId}: response is not a map style`);
+        }
 
         if (style.sources) {
             Object.keys(style.sources).forEach(sourceKey => {
@@ -50,8 +55,8 @@ const processRemoteStyle = async (url: string, apiKey: string, styleId: string):
 
         return style as Record<string, unknown>;
     } catch (error) {
-        console.error('Failed to fetch and process style:', error);
-        return {};
+        console.warn('Failed to fetch and process style:', error);
+        return undefined;
     }
 };
 
@@ -64,7 +69,7 @@ interface MapThemeContextType {
 
 const MapThemeContext = createContext<MapThemeContextType | undefined>(undefined);
 
-const remoteStyleToTheme = (style: RemoteMapStyle, styleJson: Record<string, unknown>): MapTheme => ({
+const remoteStyleToTheme = (style: RemoteMapStyle, styleJson: Record<string, unknown> | undefined): MapTheme => ({
     id: style.id,
     name: style.name,
     nameAmharic: style.nameAmharic,
@@ -120,6 +125,50 @@ export const MapThemeProvider: React.FC<{ children: ReactNode }> = ({ children }
 
         loadThemes();
     }, [apiKey, mapStyles]);
+
+    useEffect(() => {
+        const failed = themes.filter((t) => !t.styleJson && t.styleUrl);
+        if (failed.length === 0) return;
+
+        let cancelled = false;
+        let inFlight = false;
+        let attempt = 0;
+        let timer: ReturnType<typeof setTimeout> | undefined;
+
+        const schedule = () => {
+            clearTimeout(timer);
+            timer = setTimeout(retry, Math.min(30_000, 5_000 * 2 ** attempt++));
+        };
+        async function retry() {
+            if (inFlight || cancelled) return;
+            inFlight = true;
+            clearTimeout(timer);
+            const results = await Promise.all(failed.map((t) => processRemoteStyle(t.styleUrl!, apiKey, t.id)));
+            inFlight = false;
+            if (cancelled) return;
+
+            const loaded = new Map<MapThemeId, Record<string, unknown>>();
+            failed.forEach((t, i) => {
+                const json = results[i];
+                if (json) loaded.set(t.id, json);
+            });
+            if (loaded.size > 0) {
+                setThemes((prev) => prev.map((t) => (!t.styleJson && loaded.has(t.id) ? { ...t, styleJson: loaded.get(t.id) } : t)));
+                setCurrentTheme((prev) => (!prev.styleJson && loaded.has(prev.id) ? { ...prev, styleJson: loaded.get(prev.id) } : prev));
+            }
+            if (loaded.size < failed.length) schedule();
+        }
+
+        schedule();
+        const subscription = AppState.addEventListener('change', (state) => {
+            if (state === 'active') retry();
+        });
+        return () => {
+            cancelled = true;
+            clearTimeout(timer);
+            subscription.remove();
+        };
+    }, [themes, apiKey]);
 
     const setTheme = useCallback(async (themeId: MapThemeId) => {
         const theme = themes.find(t => t.id === themeId);

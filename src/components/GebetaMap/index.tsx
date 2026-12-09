@@ -2522,7 +2522,8 @@ const CustomGebetaMap = forwardRef<TrafficMapRef, ExtendedGebetaMapProps>(
                         for (const sourceKey of Object.keys(styleJson.sources)) {
                             const source = styleJson.sources[sourceKey];
                             if (Array.isArray(source.tiles)) {
-                                source.tiles = source.tiles.map((tileUrl: string) => {
+                                source.tiles = source.tiles.map((rawTileUrl: string) => {
+                                    const tileUrl = rawTileUrl.replace('~~TILE_ENDPOINT~~', 'https://tiles.gebeta.app/tiles');
                                     const separator = tileUrl.includes('?') ? '&' : '?';
                                     return `${tileUrl}${separator}apiKey=${apiKey}`;
                                 });
