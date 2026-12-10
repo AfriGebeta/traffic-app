@@ -9,11 +9,13 @@ import { showToast } from '../../../shared/utils/toast';
 import { IncidentFiltersModal } from '../../incidents/components/IncidentFiltersModal';
 import { useRulePreferences } from '../../rules/hooks/useRulePreferences';
 import { NAV_MARKER_OPTIONS, setNavMarker, useNavMarker } from '../store/navMarkerStore';
+import { ROUTE_COLOR_OPTIONS, setRouteColor, useRouteColor } from '../store/routeColorStore';
 import IncidentFiltersIcon from '../../../../assets/images/profile-incident-filters.svg';
 import RulesIcon from '../../../../assets/images/profile-rules.svg';
 
 const TILE_WIDTH = 76;
 const TILE_HEIGHT = 64;
+const TITLE_FONT = 'PlusJakartaSans-SemiBold';
 
 export default function PreferencesScreen() {
     const router = useRouter();
@@ -21,6 +23,7 @@ export default function PreferencesScreen() {
     const insets = useSafeAreaInsets();
     const { colors: theme, isDark } = useTheme();
     const selected = useNavMarker();
+    const selectedRouteColor = useRouteColor();
     const [showFiltersModal, setShowFiltersModal] = useState(false);
     const { preferences: rulePreferences, toggleShowOnMap } = useRulePreferences();
 
@@ -46,13 +49,13 @@ export default function PreferencesScreen() {
                 <TouchableOpacity onPress={() => router.back()} className="mr-4" activeOpacity={0.7}>
                     <Ionicons name="arrow-back" size={26} color={theme.textPrimary} />
                 </TouchableOpacity>
-                <Text className="text-xl font-bold flex-1" style={{ color: theme.textPrimary }} numberOfLines={1}>
+                <Text className="text-xl flex-1" style={{ color: theme.textPrimary, fontFamily: TITLE_FONT }} numberOfLines={1}>
                     {t('preferences')}
                 </Text>
             </View>
 
             <ScrollView className="flex-1" contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: insets.bottom + 24 }}>
-                <Text className="font-bold text-base mb-3" style={{ color: theme.textPrimary }}>
+                <Text className="text-base mb-3" style={{ color: theme.textPrimary, fontFamily: TITLE_FONT }}>
                     {t('navigation-marker')}
                 </Text>
 
@@ -93,7 +96,53 @@ export default function PreferencesScreen() {
                     })}
                 </ScrollView>
 
-                <Text className="font-bold text-base mt-8 mb-3" style={{ color: theme.textPrimary }}>
+                <Text className="text-base mt-8 mb-3" style={{ color: theme.textPrimary, fontFamily: TITLE_FONT }}>
+                    {t('route-color')}
+                </Text>
+
+                <View className="flex-row" style={{ gap: 10 }}>
+                    {ROUTE_COLOR_OPTIONS.map((option) => {
+                        const isSelected = option.id === selectedRouteColor.id;
+                        return (
+                            <TouchableOpacity
+                                key={option.id}
+                                activeOpacity={0.7}
+                                onPress={() => setRouteColor(option.id)}
+                                accessibilityRole="radio"
+                                accessibilityState={{ selected: isSelected }}
+                                accessibilityLabel={t(option.labelKey)}
+                                style={{
+                                    flex: 1,
+                                    height: TILE_HEIGHT,
+                                    borderRadius: 14,
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    backgroundColor: isSelected
+                                        ? (isDark ? 'rgba(59, 130, 246, 0.22)' : '#E6F0FF')
+                                        : theme.surface,
+                                }}
+                            >
+                                <View
+                                    style={{
+                                        width: 36,
+                                        height: 8,
+                                        borderRadius: 4,
+                                        backgroundColor: option.main,
+                                    }}
+                                />
+                                <Text
+                                    className="text-xs mt-2"
+                                    style={{ color: theme.textSecondary }}
+                                    numberOfLines={1}
+                                >
+                                    {t(option.labelKey)}
+                                </Text>
+                            </TouchableOpacity>
+                        );
+                    })}
+                </View>
+
+                <Text className="text-base mt-8 mb-3" style={{ color: theme.textPrimary, fontFamily: TITLE_FONT }}>
                     {t('map-preferences')}
                 </Text>
                 <View className="overflow-hidden" style={cardStyle}>

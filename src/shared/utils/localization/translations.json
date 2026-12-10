@@ -5170,6 +5170,31 @@
         "AM": "ቀይ መኪና"
     },
     {
+        "key": "route-color",
+        "EN_US": "Route preview line color",
+        "AM": "የመንገድ ቅድመ-እይታ መስመር ቀለም"
+    },
+    {
+        "key": "route-color-teal",
+        "EN_US": "Teal",
+        "AM": "ቲል"
+    },
+    {
+        "key": "route-color-blue",
+        "EN_US": "Blue",
+        "AM": "ሰማያዊ"
+    },
+    {
+        "key": "route-color-green",
+        "EN_US": "Green",
+        "AM": "አረንጓዴ"
+    },
+    {
+        "key": "route-color-indigo",
+        "EN_US": "Indigo",
+        "AM": "ወይን ጠጅ"
+    },
+    {
         "key": "marker-car-3d",
         "EN_US": "3D car",
         "AM": "3D መኪና"

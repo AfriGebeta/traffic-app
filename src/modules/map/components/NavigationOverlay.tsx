@@ -158,8 +158,8 @@ export const NavigationOverlay: React.FC<NavigationOverlayProps> = ({
                     >
                         <ActivityIndicator size="small" color="#0F9D58" />
                         <Text
-                            className="font-semibold ml-2"
-                            style={{ color: theme.textPrimary, fontSize: 16 }}
+                            className="ml-2"
+                            style={{ color: theme.textPrimary, fontSize: 16, fontFamily: 'PlusJakartaSans-SemiBold' }}
                         >
                             Recalculating route
                         </Text>
@@ -174,7 +174,7 @@ export const NavigationOverlay: React.FC<NavigationOverlayProps> = ({
                     onPress={onTestOffRoute}
                 >
                     <Ionicons name="bug-outline" size={16} color="#EF4444" />
-                    <Text className="text-red-500 text-sm font-bold ml-2">Test Off Route</Text>
+                    <Text className="text-red-500 text-sm ml-2" style={{ fontFamily: 'PlusJakartaSans-Bold' }}>Test Off Route</Text>
                 </TouchableOpacity>
             )} */}
 
@@ -225,10 +225,10 @@ export const NavigationOverlay: React.FC<NavigationOverlayProps> = ({
                             elevation: 4,
                         }}
                     >
-                        <Text style={{ fontSize: 16, fontWeight: '700', color: theme.textPrimary }}>
+                        <Text style={{ fontSize: 16, fontFamily: 'PlusJakartaSans-Bold', color: theme.textPrimary }}>
                             {currentSpeed}
                         </Text>
-                        <Text style={{ fontSize: 9, color: theme.textSecondary }}>km/h</Text>
+                        <Text style={{ fontSize: 9, fontFamily: 'PlusJakartaSans-Regular', color: theme.textSecondary }}>km/h</Text>
                     </View>
                 </View>
 
@@ -254,7 +254,7 @@ export const NavigationOverlay: React.FC<NavigationOverlayProps> = ({
                                 elevation: 4,
                             }}
                         >
-                            <Text style={{ color: theme.textPrimary, fontSize: 13, fontWeight: '600' }}>
+                            <Text style={{ color: theme.textPrimary, fontSize: 13, fontFamily: 'PlusJakartaSans-SemiBold' }}>
                                 {t('share-what-you-see')}
                             </Text>
                         </TouchableOpacity>
@@ -306,8 +306,8 @@ export const NavigationOverlay: React.FC<NavigationOverlayProps> = ({
                         >
                             <Ionicons name="navigate" size={20} color="#0F9D58" />
                             <Text
-                                className="font-semibold ml-2"
-                                style={{ color: theme.textPrimary, fontSize: 16 }}
+                                className="ml-2"
+                                style={{ color: theme.textPrimary, fontSize: 16, fontFamily: 'PlusJakartaSans-SemiBold' }}
                             >
                                 Re-center
                             </Text>
@@ -331,7 +331,7 @@ export const NavigationOverlay: React.FC<NavigationOverlayProps> = ({
                             elevation: 5,
                         }}
                     >
-                        <Text style={{ color: NAV_GREEN, fontSize: 13, fontWeight: '600' }} numberOfLines={1}>
+                        <Text style={{ color: NAV_GREEN, fontSize: 13, fontFamily: 'PlusJakartaSans-SemiBold' }} numberOfLines={1}>
                             {destination}
                         </Text>
                     </View>
@@ -408,13 +408,13 @@ export const NavigationOverlay: React.FC<NavigationOverlayProps> = ({
                     </View>
 
                     <View style={{ flex: 1, alignItems: 'center' }}>
-                        <Text style={{ fontSize: 18, fontWeight: '700', color: theme.textPrimary }}>
+                        <Text style={{ fontSize: 18, fontFamily: 'PlusJakartaSans-Bold', color: theme.textPrimary }}>
                             {remainingTime ? formatTime(remainingTime) : '-- min'}
                             {'  ·  '}
-                            <Text style={{ fontSize: 16, fontWeight: '600' }}>ETA {getETA()}</Text>
+                            <Text style={{ fontSize: 16, fontFamily: 'PlusJakartaSans-SemiBold' }}>ETA {getETA()}</Text>
                         </Text>
                         {destinationCoords && (
-                            <Text style={{ fontSize: 12, color: theme.textSecondary, marginTop: 2 }}>
+                            <Text style={{ fontSize: 12, fontFamily: 'PlusJakartaSans-Regular', color: theme.textSecondary, marginTop: 2 }}>
                                 {destinationCoords.lat.toFixed(5)}, {destinationCoords.lng.toFixed(5)}
                             </Text>
                         )}

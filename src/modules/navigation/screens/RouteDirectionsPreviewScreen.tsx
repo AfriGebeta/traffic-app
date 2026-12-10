@@ -9,6 +9,7 @@ import { useRemoteConfig } from '../../../shared/contexts/RemoteConfigContext';
 import GebetaMap from '../../../components/GebetaMap';
 import type { GebetaMapRef } from '@gebeta/tiles-react-native';
 import { colors } from '../../../shared/theme/colors';
+import { useRouteColor } from '../../preferences/store/routeColorStore';
 import { useMapTheme } from '../../map/context/MapThemeContext';
 import { useUserLocation } from '../../map/hooks/useUserLocation';
 import { ManeuverSign } from '../components/ManeuverSign';
@@ -80,11 +81,12 @@ export default function RouteDirectionsPreviewScreen() {
             : coords?.[0];
         return { center: fallback, zoom: 13 };
     });
+    const routeColor = useRouteColor();
     const mapRouteStyle = useMemo(() => ({
-        color: colors.route.main,
+        color: routeColor.main,
         width: 6,
         opacity: 0.9,
-    }), []);
+    }), [routeColor.main]);
 
     const mapSelectedDestination = useMemo(() => (previewData?.destination ? {
         latitude: previewData.destination.latitude,

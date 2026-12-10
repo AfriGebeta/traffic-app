@@ -44,6 +44,7 @@ import i18n from '../../../shared/utils/localization/i18n';
 
 import type { GeocodingPlace } from '../../navigation/types/navigation.types';
 import { useRulePreferences } from '../../rules/hooks/useRulePreferences';
+import { useRouteColor } from '../../preferences/store/routeColorStore';
 import type { SharedLocation } from '../../../shared/utils/deepLinking';
 import { decodePolyline } from '../../../shared/utils/polyline';
 import { decodeTaxiSegmentPaths } from '../../navigation/utils/navigationUtils';
@@ -148,6 +149,7 @@ export default function TrafficMap({ sharedLocation, sharedRoute, taxiDestinatio
     const [showPlaceDetail, setShowPlaceDetail] = useState(false);
 
     const { t } = useTranslation();
+    const routeColor = useRouteColor();
     const params = useLocalSearchParams();
     const { incidents, refetch } = useIncidents();
     const { userLocation, setUserLocation, stopLocationTracking: stopBackgroundTracking, startLocationTracking: startBackgroundTracking } = useUserLocation();
@@ -1431,7 +1433,7 @@ export default function TrafficMap({ sharedLocation, sharedRoute, taxiDestinatio
                 routeStyle={{
                     color: navigationMode
                         ? '#3B82F6'
-                        : (currentCosting === 'pedestrian' ? colors.route.walking : colors.route.main),
+                        : (currentCosting === 'pedestrian' ? colors.route.walking : routeColor.main),
                     width: 5,
                     opacity: 0.8,
                     isDotted: currentCosting === 'pedestrian',

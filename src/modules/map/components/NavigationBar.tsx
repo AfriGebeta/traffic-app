@@ -122,10 +122,10 @@ export const NavigationBar: React.FC<NavigationBarProps> = ({
                     padding: 20,
                 }}
             >
-                <Text className="text-white text-3xl font-bold mb-1">
+                <Text className="text-white text-3xl mb-1" style={{ fontFamily: 'PlusJakartaSans-SemiBold' }}>
                     {currentInstruction || 'Go straight ahead'}
                 </Text>
-                <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 16 }}>
+                <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 16, fontFamily: 'PlusJakartaSans-Regular' }}>
                     for {formatDistance(
                         maneuverDistance ?? remainingDistance ?? distance * 1000
                     )}
@@ -149,7 +149,7 @@ export const NavigationBar: React.FC<NavigationBarProps> = ({
                         }}
                     >
                         <Ionicons name={nextDirectionIcon} size={12} color="#0F9D58" />
-                        <Text style={{ color: '#0F9D58', fontSize: 12 }} numberOfLines={1}>
+                        <Text style={{ color: '#0F9D58', fontSize: 12, fontFamily: 'PlusJakartaSans-Regular' }} numberOfLines={1}>
                             then {nextInstruction.toLowerCase()}
                         </Text>
                     </View>

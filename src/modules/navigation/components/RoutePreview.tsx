@@ -473,7 +473,7 @@ export const RoutePreview: React.FC<RoutePreviewProps> = ({
                 <View style={{ backgroundColor: isDark ? 'rgba(30, 30, 30, 0.6)' : 'rgba(255, 255, 255, 0.4)', borderRadius: 24 }}>
                     <View className="px-6 pt-3" style={{ borderBottomWidth: 1, borderBottomColor: theme.border }}>
                         <View className="flex-row items-center justify-between mb-2">
-                            <Text className="text-xl font-bold" style={{ color: theme.textPrimary }}>{t('directions')}</Text>
+                            <Text className="text-xl" style={{ color: theme.textPrimary, fontFamily: 'PlusJakartaSans-SemiBold' }}>{t('directions')}</Text>
                             <TouchableOpacity
                                 onPress={onCancel}
                                 className="w-9 h-9 items-center justify-center rounded-full"

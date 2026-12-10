@@ -397,7 +397,7 @@ const ProfileContent = () => {
                         )}
                     </View>
 
-                    <Text className="font-bold text-base mb-3" style={{ color: theme.textPrimary }}>
+                    <Text className="text-base mb-3" style={{ color: theme.textPrimary, fontFamily: 'PlusJakartaSans-SemiBold' }}>
                         {t('community') || 'Community'}
                     </Text>
                     <View className="mb-8">
@@ -595,7 +595,7 @@ const ProfileContent = () => {
 
                     {/* Saved Places Section */}
                     <View className="flex-row items-center justify-between mb-3">
-                        <Text className="font-bold text-base" style={{ color: theme.textPrimary }}>
+                        <Text className="text-base" style={{ color: theme.textPrimary, fontFamily: 'PlusJakartaSans-SemiBold' }}>
                             {t('saved-places') || 'Saved Places'}
                         </Text>
                         <TouchableOpacity
@@ -603,7 +603,7 @@ const ProfileContent = () => {
                             activeOpacity={0.7}
                             onPress={() => router.push('/saved-places')}
                         >
-                            <Text className="text-sm font-bold" style={{ color: theme.blue }}>
+                            <Text className="text-sm" style={{ color: theme.blue, fontFamily: 'PlusJakartaSans-SemiBold' }}>
                                 {t('view-all') || 'View all'} ›
                             </Text>
                         </TouchableOpacity>
@@ -633,7 +633,7 @@ const ProfileContent = () => {
                         ))}
                     </View>
 
-                    <Text className="font-bold text-base mb-3" style={{ color: theme.textPrimary }}>
+                    <Text className="text-base mb-3" style={{ color: theme.textPrimary, fontFamily: 'PlusJakartaSans-SemiBold' }}>
                         {t('payments') || 'Payments'}
                     </Text>
                     <TouchableOpacity
@@ -662,7 +662,7 @@ const ProfileContent = () => {
                     </TouchableOpacity>
 
                     {/* Personalisation Section */}
-                    <Text className="font-bold text-base mb-3" style={{ color: theme.textPrimary }}>
+                    <Text className="text-base mb-3" style={{ color: theme.textPrimary, fontFamily: 'PlusJakartaSans-SemiBold' }}>
                         {t('personalisation') || 'Personalisation'}
                     </Text>
                     <View className="overflow-hidden mb-8" style={elevatedCardStyle}>

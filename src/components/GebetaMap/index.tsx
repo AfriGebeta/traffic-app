@@ -37,6 +37,7 @@ import {
 } from '../../modules/navigation/utils/routeCongestion';
 import type { CongestionLevel } from '../../modules/incidents/types/incident.types';
 import { NAV_MARKER_MAP_IMAGES, useNavMarker } from '../../modules/preferences/store/navMarkerStore';
+import { useRouteColor } from '../../modules/preferences/store/routeColorStore';
 import { navPerf } from '../../shared/utils/navPerf';
 import MapIncidentAccidentIcon from '../../../assets/images/map-incident-accident.svg';
 import MapIncidentBadWeatherIcon from '../../../assets/images/map-incident-bad-weather.svg';
@@ -1490,6 +1491,7 @@ const CustomGebetaMap = forwardRef<TrafficMapRef, ExtendedGebetaMapProps>(
     ({ apiKey, center, zoom, onMapClick, onMapLongPress, onMapLoaded, mapStyleUrl, mapStyleJson, routeGeoJSON, routeStyle, isNavigating, userLocation, userHeading, showUserLocationMarker, onRegionCenterChange, onUserInteraction, incidents, rules, selectedLocation, clickedLocation, selectedDestination, routeOrigin, explorePlaces, exploreCategory, onExplorePlacePress, offerPins, onOfferPinPress, onOfferPinsVisible, taxiStations, taxiWalkRoutes, taxiRouteSegments, isTaxiNavigation, currentTaxiSegmentIndex, segmentedRoutes, routeEpoch, taxiActiveRouteGeoJSON, waypointMarkers, activeSegmentGeoJSON, previewStepLocation, externalCameraControl, isHomeMap, staticInitialCamera, freeCamera, maneuvers, boundingBox, alternativeRoutesGeoJSON, routeTimeLabels, onAlternativeRoutePress }, ref) => {
         const navPuckFraction = isTaxiNavigation ? 0.52 : NAV_PUCK_SCREEN_FRACTION;
         const navMarker = useNavMarker();
+        const routeColor = useRouteColor();
         const { isDark } = useTheme();
         const foregroundEpoch = useForegroundEpoch();
         const [mapStyleState, setMapStyleState] = useState<Record<string, unknown> | null>(() =>
@@ -2872,7 +2874,7 @@ const CustomGebetaMap = forwardRef<TrafficMapRef, ExtendedGebetaMapProps>(
                             if (route.geoJSON.geometry.coordinates.length === 0) return null;
                             const isCurrentSegment = currentTaxiSegmentIndex === route.segmentIndex;
                             const lineStyle: any = {
-                                lineColor: route.isWalking ? colors.route.walking : colors.route.main,
+                                lineColor: route.isWalking ? colors.route.walking : routeColor.main,
                                 lineWidth: route.isWalking ? 6 : 7,
                                 lineOpacity: isCurrentSegment ? 1 : 0.7,
                                 lineCap: 'round',
@@ -2903,7 +2905,7 @@ const CustomGebetaMap = forwardRef<TrafficMapRef, ExtendedGebetaMapProps>(
                             <MapLibreGL.LineLayer
                                 id="route-alternative-layer"
                                 style={{
-                                    lineColor: colors.route.alternative,
+                                    lineColor: routeColor.alternative,
                                     lineWidth: 5,
                                     lineOpacity: 0.85,
                                     lineCap: 'round',
@@ -3008,7 +3010,7 @@ const CustomGebetaMap = forwardRef<TrafficMapRef, ExtendedGebetaMapProps>(
                                     <MapLibreGL.LineLayer
                                         id={`taxi-segment-${index}-layer`}
                                         style={{
-                                            lineColor: colors.route.main,
+                                            lineColor: routeColor.main,
                                             lineWidth: 6,
                                             lineOpacity: 0.8,
                                             lineCap: 'round',
@@ -3158,7 +3160,7 @@ const CustomGebetaMap = forwardRef<TrafficMapRef, ExtendedGebetaMapProps>(
                                             paddingVertical: 5,
                                             borderRadius: 14,
                                             borderWidth: 1,
-                                            borderColor: item.isPrimary ? colors.route.main : '#D1D5DB',
+                                            borderColor: item.isPrimary ? routeColor.main : '#D1D5DB',
                                             shadowColor: '#000',
                                             shadowOpacity: 0.2,
                                             shadowRadius: 4,
@@ -3186,7 +3188,7 @@ const CustomGebetaMap = forwardRef<TrafficMapRef, ExtendedGebetaMapProps>(
                                             borderTopWidth: 6,
                                             borderLeftColor: 'transparent',
                                             borderRightColor: 'transparent',
-                                            borderTopColor: item.isPrimary ? colors.route.main : '#D1D5DB',
+                                            borderTopColor: item.isPrimary ? routeColor.main : '#D1D5DB',
                                             marginTop: -1,
                                         }}
                                     />
