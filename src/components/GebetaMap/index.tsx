@@ -2877,7 +2877,7 @@ const CustomGebetaMap = forwardRef<TrafficMapRef, ExtendedGebetaMapProps>(
                             if (route.geoJSON.geometry.coordinates.length === 0) return null;
                             const isCurrentSegment = currentTaxiSegmentIndex === route.segmentIndex;
                             const lineStyle: any = {
-                                lineColor: route.isWalking ? colors.route.walking : routeColor.main,
+                                lineColor: routeColor.main,
                                 lineWidth: route.isWalking ? 6 : 7,
                                 lineOpacity: isCurrentSegment ? 1 : 0.7,
                                 lineCap: 'round',
@@ -3032,7 +3032,7 @@ const CustomGebetaMap = forwardRef<TrafficMapRef, ExtendedGebetaMapProps>(
                                 if (mapCoords.length < 2) return null;
 
 
-                                const color = isTaxiNavigation ? '#3B82F6' : colors.route.walking;
+                                const color = isTaxiNavigation ? '#3B82F6' : routeColor.main;
 
                                 const walkGeoJSON = {
                                     type: 'Feature' as const,

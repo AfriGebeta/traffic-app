@@ -282,7 +282,9 @@ export default function TrafficMap({ sharedLocation, sharedRoute, taxiDestinatio
 
     const { activeAlert: activeIncidentAlert, dismissAlert: dismissIncidentAlert } = useIncidentAlerts(userLocation, incidents, navigationMode, routeCoordinates);
     const queryRoadFeatures = React.useCallback(() => mapRef.current?.queryRoadFeatures?.() ?? Promise.resolve([]), []);
-    const activeRuleAlert = useRuleAlerts(userLocation, nearbyRules, navigationMode, routeCoordinates, queryRoadFeatures);
+    const isWalkingNavigation = navigationMode && currentCosting === 'pedestrian';
+    const visibleRules = useMemo(() => (isWalkingNavigation ? [] : nearbyRules), [isWalkingNavigation, nearbyRules]);
+    const activeRuleAlert = useRuleAlerts(userLocation, visibleRules, navigationMode && !isWalkingNavigation, routeCoordinates, queryRoadFeatures);
     const { addIncidentMarkers } = useMapMarkers(mapRef, incidents);
 
     const clearSearchMarker = () => {
@@ -1433,7 +1435,7 @@ export default function TrafficMap({ sharedLocation, sharedRoute, taxiDestinatio
                 routeStyle={{
                     color: navigationMode
                         ? '#3B82F6'
-                        : (currentCosting === 'pedestrian' ? colors.route.walking : routeColor.main),
+                        : routeColor.main,
                     width: 5,
                     opacity: 0.8,
                     isDotted: currentCosting === 'pedestrian',
@@ -1462,7 +1464,7 @@ export default function TrafficMap({ sharedLocation, sharedRoute, taxiDestinatio
                     name: routeOrigin.name,
                 } : null}
                 incidents={incidents}
-                rules={nearbyRules}
+                rules={visibleRules}
                 clickedLocation={clickedLocation}
                 explorePlaces={exploreResults}
                 exploreCategory={selectedExploreCategory}
