@@ -29,6 +29,9 @@ export interface RemoteMapStyle {
   enabled: boolean;
 }
 
+export const FALLBACK_MAP3D_PAGE_URL = 'https://tiles.gebeta.app/static/app3d/map3d-v2.html';
+const MAP3D_PAGE_URL_PREFIX = 'https://tiles.gebeta.app/';
+
 const FALLBACK_MAP_STYLES: RemoteMapStyle[] = [
   { id: 'standard', name: 'Classic', nameAmharic: 'ክላሲክ', icon: 'map-outline', url: 'https://tiles.gebeta.app/styles/standard/style.json', enabled: true },
   { id: 'custom3', name: 'Standard', nameAmharic: 'መደበኛ', icon: 'color-palette-outline', url: 'https://tiles.gebeta.app/styles/standard/light.json', enabled: true },
@@ -43,6 +46,7 @@ interface RemoteConfigState {
   latestVersion: string;
   storeUrl: string;
   mapStyles: RemoteMapStyle[];
+  map3dPageUrl: string;
 }
 
 const RemoteConfigContext = createContext<RemoteConfigState>({
@@ -52,6 +56,7 @@ const RemoteConfigContext = createContext<RemoteConfigState>({
   latestVersion: '',
   storeUrl: FALLBACK_STORE_URL,
   mapStyles: FALLBACK_MAP_STYLES,
+  map3dPageUrl: FALLBACK_MAP3D_PAGE_URL,
 });
 
 export function RemoteConfigProvider({ children }: { children: ReactNode }) {
@@ -62,6 +67,7 @@ export function RemoteConfigProvider({ children }: { children: ReactNode }) {
     latestVersion: '',
     storeUrl: FALLBACK_STORE_URL,
     mapStyles: FALLBACK_MAP_STYLES,
+    map3dPageUrl: FALLBACK_MAP3D_PAGE_URL,
   });
 
   useEffect(() => {
@@ -77,6 +83,7 @@ export function RemoteConfigProvider({ children }: { children: ReactNode }) {
         store_url_ios: 'itms-beta://',
         gebeta_api_key: FALLBACK_API_KEY,
         map_styles: JSON.stringify(FALLBACK_MAP_STYLES),
+        map3d_page_url: FALLBACK_MAP3D_PAGE_URL,
         ...buildRemoteConfigDefaults(),
       });
       await setConfigSettings(rc, { minimumFetchIntervalMillis: 0 });
@@ -149,9 +156,15 @@ export function RemoteConfigProvider({ children }: { children: ReactNode }) {
         console.error('remoteconfig: failed to parse map_styles, using fallback');
       }
 
+      const rawMap3dUrl = getString(rc, 'map3d_page_url').trim();
+      const map3dPageUrl = rawMap3dUrl.startsWith(MAP3D_PAGE_URL_PREFIX) ? rawMap3dUrl : FALLBACK_MAP3D_PAGE_URL;
+      if (rawMap3dUrl && map3dPageUrl !== rawMap3dUrl) {
+        console.warn(`remoteconfig: map3d_page_url ignored (must start with ${MAP3D_PAGE_URL_PREFIX})`);
+      }
+
       const source = getString(rc, 'gebeta_api_key') ? 'remote-config' : 'fallback';
-      console.log(`remoteconfig: apikey source: ${source}, ${MIN_VERSION_KEY}: ${minVersion}, current: ${currentVersion}, updateRequired: ${updateRequired}, ${LATEST_VERSION_KEY}: ${latestVersion || '(unset)'}, updateAvailable: ${updateAvailable}, storeUrl: ${storeUrl}, map_styles: ${mapStyles.map(s => s.id).join(', ')}`);
-      setState({ apiKey, updateRequired, updateAvailable, latestVersion, storeUrl, mapStyles });
+      console.log(`remoteconfig: apikey source: ${source}, ${MIN_VERSION_KEY}: ${minVersion}, current: ${currentVersion}, updateRequired: ${updateRequired}, ${LATEST_VERSION_KEY}: ${latestVersion || '(unset)'}, updateAvailable: ${updateAvailable}, storeUrl: ${storeUrl}, map_styles: ${mapStyles.map(s => s.id).join(', ')}, map3d_page_url: ${map3dPageUrl}`);
+      setState({ apiKey, updateRequired, updateAvailable, latestVersion, storeUrl, mapStyles, map3dPageUrl });
     };
 
     fetchConfig().catch(console.error);

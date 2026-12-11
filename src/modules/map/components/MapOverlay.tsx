@@ -9,6 +9,7 @@ import { setOffersMode, useOffersState } from '../../places/store/offersMode';
 import { FreeDriveButton } from './FreeDriveButton';
 import { SosButton } from './SosButton';
 import { MapLayersButton } from './MapLayersButton';
+import { Map3DButton } from './Map3DButton';
 import { SearchResults } from './SearchResults';
 import { DestinationCard } from './DestinationCard';
 import { BASE_GAP, FloatingActions } from './FloatingActions';
@@ -243,6 +244,7 @@ export const MapOverlay: React.FC<MapOverlayProps> = ({
                         <>
                             {isCompact && <FreeDriveButton userLocation={userLocation} />}
                             <SosButton userLocation={userLocation} />
+                            <Map3DButton />
                             {!isNavigationMinimized && <CampaignMapButton />}
                         </>
                     )}
@@ -289,6 +291,7 @@ export const MapOverlay: React.FC<MapOverlayProps> = ({
                 <View className="absolute items-end" style={{ top: insets.top + 10, right: insets.right + 16, zIndex: 20 }}>
                     <ProfileButton onPress={handleProfilePress} size={48} />
                     {!showSearchContainer && <SosButton userLocation={userLocation} />}
+                    {!showSearchContainer && <Map3DButton />}
                     {!showSearchContainer && !isNavigationMinimized && <CampaignMapButton />}
                 </View>
             )}

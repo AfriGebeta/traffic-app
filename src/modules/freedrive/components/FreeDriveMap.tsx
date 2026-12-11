@@ -62,6 +62,7 @@ const GESTURE_PAN_ZOOM_DELTA = 0.15;
 
 const ANIMATED_CAMERA_SETTLE_MS = 1200;
 const WAITING_ZOOM = 14;
+const MAX_MAP_ZOOM = 19;
 const WAITING_PITCH = 0;
 const FOLLOW_FLY_MS = 600;
 const FOLLOW_FLY_HOLD_MS = FOLLOW_FLY_MS + 100;
@@ -386,6 +387,7 @@ const FreeDriveMapInner = forwardRef<FreeDriveMapHandle, FreeDriveMapProps>(({
                     <MapLibreGL.Camera
                         key="free-drive-follow-camera"
                         ref={cameraRef}
+                        maxZoomLevel={MAX_MAP_ZOOM}
                         defaultSettings={{
                             centerCoordinate: openAt.center,
                             zoomLevel: openAt.framed ? FREE_DRIVE_ZOOM : WAITING_ZOOM,
@@ -399,6 +401,7 @@ const FreeDriveMapInner = forwardRef<FreeDriveMapHandle, FreeDriveMapProps>(({
                     // lives just long enough to level the map back to north
                     <MapLibreGL.Camera
                         key={`free-drive-compass-reset-${compassResetKey}`}
+                        maxZoomLevel={MAX_MAP_ZOOM}
                         heading={0}
                         animationDuration={400}
                         animationMode="easeTo"

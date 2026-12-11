@@ -69,6 +69,7 @@ const HOME_ZOOM_TOLERANCE = 0.25;
 
 const EMPTY_FEATURE_COLLECTION = { type: 'FeatureCollection' as const, features: [] };
 const ROUTE_TAP_RADIUS = 40;
+const MAX_MAP_ZOOM = 19;
 
 // drawn bottom to top so a worse level's fade-in blends over the level beside it
 const CONGESTION_LEVELS_BY_RANK: CongestionLevel[] = ['low', 'medium', 'high'];
@@ -2853,6 +2854,7 @@ const CustomGebetaMap = forwardRef<TrafficMapRef, ExtendedGebetaMapProps>(
                                     : `explore-camera-${homeCameraEpoch}`}
                                 ref={cameraRef}
                                 maxBounds={undefined}
+                                maxZoomLevel={MAX_MAP_ZOOM}
                                 followUserLocation={isHomeMap || freeCamera ? false : undefined}
                                 defaultSettings={cameraDefaultSettings}
                             />
@@ -2861,6 +2863,7 @@ const CustomGebetaMap = forwardRef<TrafficMapRef, ExtendedGebetaMapProps>(
                         {!!compassResetKey && !(showFollowCamera || showExploreCamera) && (
                             <MapLibreGL.Camera
                                 key={`compass-reset-${compassResetKey}`}
+                                maxZoomLevel={MAX_MAP_ZOOM}
                                 heading={0}
                                 animationDuration={400}
                                 animationMode="easeTo"
